@@ -4,8 +4,8 @@
 {% if versions %}<div tabindex="0" class="scroll" role="region" aria-label="Agent version table">
 <table><thead><tr><th scope="col">Agent</th><th scope="col">Revision</th><th scope="col">Evaluation</th><th scope="col">Deployment</th><th scope="col">Author</th></tr></thead>
 <tbody>{% for ver in versions %}<tr>
-<th scope="row"><a href="{{ url_for('version_detail',version_id=ver.id) }}">{{ ver.agent }} v{{ ver.revision }}</a></th>
-<td>{{ ver.revision }}</td><td>{{ "Passed" if ver.passed else "Failed" if ver.passed == 0 else "Pending" }}</td>
+<th scope="row"><a href="{{ url_for('version_detail',version_id=ver.id) }}">{{ ver.agent }} <span class="mono">v{{ ver.revision }}</span></a></th>
+<td class="mono">{{ ver.revision }}</td><td>{{ "Passed" if ver.passed else "Failed" if ver.passed == 0 else "Pending" }}</td>
 <td>{{ "Active" if ver.current==ver.id else "Inactive" }}</td><td>{{ ver.actor }}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}<div class="empty">No agent versions are registered.</div>{% endif %}
 {% if page>1 or more %}<nav class="paginator" aria-label="Version pages">

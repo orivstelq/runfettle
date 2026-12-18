@@ -3,7 +3,7 @@
 <div class="meta"><span>Local model</span><code>{{ model.alias }}</code></div></div>
 <nav class="metrics" aria-label="Execution states">
 {% for key,label in [('queued','Queued'),('running','Running'),('waiting','Awaiting review'),('uncertain','Effect uncertain')] %}
-<a href="{{ url_for('runs',status=key) }}"{% if status==key %} aria-current="true"{% endif %}><span>{{ label }}</span><strong>{{ states.get(key,0) }}</strong></a>
+<a href="{{ url_for('runs',status=key) }}"{% if status==key %} aria-current="true"{% endif %}><span>{{ label }}</span><strong class="mono">{{ states.get(key,0) }}</strong></a>
 {% endfor %}
 </nav>
 <div class="work">
@@ -16,9 +16,9 @@
 {% if runs %}<div tabindex="0" class="scroll" role="region" aria-label="Execution table">
 <table><thead><tr><th scope="col">Object / Run</th><th scope="col">Agent</th><th scope="col">State</th><th scope="col">Updated</th></tr></thead>
 <tbody>{% for run in runs %}<tr>
-<th scope="row"><a href="{{ url_for('run_detail',run_id=run.id) }}">{{ run.object_key }}</a><small class="mono">{{ run.id[:8] }}</small></th>
-<td>{{ run.agent }} · v{{ run.revision }}</td><td><span class="state {{ run.status }}">{{ run.status }}</span></td>
-<td>{{ run.updated|time_display }}</td></tr>{% endfor %}</tbody></table></div>
+<th scope="row"><a class="mono" href="{{ url_for('run_detail',run_id=run.id) }}">{{ run.object_key }}</a><small class="mono">{{ run.id[:8] }}</small></th>
+<td>{{ run.agent }} · <span class="mono">v{{ run.revision }}</span></td><td><span class="state {{ run.status }}">{{ run.status }}</span></td>
+<td class="mono"><time datetime="{{ run.updated|time_iso }}">{{ run.updated|time_display }}</time></td></tr>{% endfor %}</tbody></table></div>
 {% else %}<div class="empty">No executions match this state.</div>{% endif %}
 {% if page>1 or more %}<nav class="paginator" aria-label="Execution pages">
 {% if page>1 %}<a href="{{ url_for('runs',status=status,page=page-1) }}">Previous</a>{% endif %}
@@ -28,7 +28,7 @@
 {% if agents %}<form method="post" class="form" action="{{ url_for('start') }}">
 <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
 <label for="agent">Agent</label><select id="agent" name="agent">{% for a in agents %}<option value="{{ a.agent }}">{{ a.agent }} · v{{ a.revision }}</option>{% endfor %}</select>
-<label for="object_key">Connector object key</label><input name="object_key" id="object_key" maxlength="60" required>
+<label for="object_key">Connector object key</label><input class="mono" name="object_key" id="object_key" maxlength="60" required>
 <label for="note">Request note <span class="dim">(optional)</span></label><textarea name="note" id="note" maxlength="160" rows="2"></textarea>
 <button>Queue run</button></form>
 {% else %}<p>No active versions for this model. Approve an evaluated version in <a href="{{ url_for('agents') }}">Agent versions</a>.</p>{% endif %}</aside>{% endif %}
