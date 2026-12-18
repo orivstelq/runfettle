@@ -58,7 +58,7 @@ Use `runfettle import-objects FILE.json` as the operating-system owner. Each obj
 
 The worker reclaims interrupted stages after their lease expires. A transient error consumes an attempt and schedules a retry. When a dispatched write reaches an uncertain terminal state, inspect the connector receipt with `runfettle effect-status RUN_ID` and reconcile with the connector owner before requesting another operation. CLI receipt lookup leaves the recorded workflow state intact.
 
-Use **Replay** to reconstruct a recorded execution. An off-host reviewer can use `runfettle replay TRACE.json` on an exported JSON trace. It reconstructs recorded activity and never sends tool calls.
+Use **Replay** to reconstruct a recorded execution. An off-host reviewer can use `runfettle replay TRACE.json` on an exported JSON trace. It reconstructs recorded activity and never sends tool calls. Each approval request must match the predicted label and the exact record key and revision cited by that prediction. A matching digest alone cannot establish that the recorded events agree or authenticate their source.
 
 To contain a damaged release, approve rollback to a previously deployed and currently passing version. This changes new runs only. Previously proposed and applied effects remain auditable. For a rollback of an operational change, use a separately approved compensating action through the service's governing system.
 

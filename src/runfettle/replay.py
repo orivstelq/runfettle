@@ -1,6 +1,6 @@
 import json
 
-from .contracts import Invalid, digest
+from .contracts import Invalid, digest, dump
 from .control import get_run
 
 TERMINAL = {"succeeded", "denied", "cancelled", "failed", "expired", "uncertain"}
@@ -37,18 +37,21 @@ def replay(trace):
                 raise Invalid("trace advanced after terminal status")
             if kind == "evidence":
                 evidence = data["record"]
+                proposal = None
             elif kind == "prediction":
-                if evidence is None or data["evidence"] != {
-                    "key": evidence["key"],
-                    "revision": evidence["revision"],
-                }:
+                if evidence is None or dump(data["evidence"]) != dump(
+                    {
+                        "key": evidence["key"],
+                        "revision": evidence["revision"],
+                    }
+                ):
                     raise Invalid("prediction does not cite the preceding evidence")
                 proposal = data
             elif kind == "approval_requested":
                 action = {"key": data["key"], "label": data["label"], "revision": data["revision"]}
                 if (
                     proposal is None
-                    or data["label"] != proposal["label"]
+                    or dump(action) != dump(proposal["evidence"] | {"label": proposal["label"]})
                     or data["effect_id"] != digest([body["run"], action])
                 ):
                     raise Invalid("approval does not match the recorded proposal")
