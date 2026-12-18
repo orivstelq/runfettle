@@ -1,23 +1,42 @@
-<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }} · Runfettle</title>
-<link rel="stylesheet" href="{{ url_for('static',filename='console.css') }}">
-</head><body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="shell">
-<header class="rail">
-<a class="brand" href="{{ url_for('runs') }}">Runfettle</a>
-{% if g.user %}
-<nav aria-label="Primary">
-<a href="{{ url_for('runs') }}"{% if request.endpoint in ('runs','run_detail','replay_view') %} aria-current="page"{% endif %}>Executions</a>
-<a href="{{ url_for('agents') }}"{% if request.endpoint in ('agents','version_detail') %} aria-current="page"{% endif %}>Agent versions</a>
-<a href="{{ url_for('tools') }}"{% if request.endpoint == 'tools' %} aria-current="page"{% endif %}>Registered tools</a>
-</nav>
-<form class="session" method="post" action="{{ url_for('sign_out') }}">
-<input type="hidden" name="csrf" value="{{ g.user.csrf }}">
-<div><strong>{{ g.user.name }}</strong><small>{{ g.user.role|capitalize }}</small></div>
-<button class="quiet">Sign out</button></form>
-{% endif %}
-</header>
-<main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
-</div></body></html>
+{% from "icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Runfettle</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='console.css') }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <header class="rail">
+      <a class="brand" href="{{ url_for('runs') }}">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false">
+            <path d="M4 17h4l3-10h9M9 17h5l2-6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        Runfettle
+      </a>
+      {% if g.user %}
+      <nav aria-label="Primary">
+        <a href="{{ url_for('runs') }}"{% if request.endpoint in ('runs', 'run_detail', 'replay_view') %} aria-current="page"{% endif %}>{{ icon('list-tree') }} Executions</a>
+        <a href="{{ url_for('agents') }}"{% if request.endpoint in ('agents', 'version_detail') %} aria-current="page"{% endif %}>{{ icon('layers-2') }} Agent versions</a>
+        <a href="{{ url_for('tools') }}"{% if request.endpoint == 'tools' %} aria-current="page"{% endif %}>{{ icon('wrench') }} Registered tools</a>
+      </nav>
+      <form class="session" method="post" action="{{ url_for('sign_out') }}">
+        <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
+        <span class="avatar" aria-hidden="true">{{ g.user.name[:1]|upper }}</span>
+        <div class="session-user">
+          <strong>{{ g.user.name }}</strong>
+          <small>{{ g.user.role|capitalize }}</small>
+        </div>
+        <button class="ghost icon-button" aria-label="Sign out" title="Sign out">{{ icon('log-out') }}</button>
+      </form>
+      {% endif %}
+    </header>
+    <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+  </div>
+</body>
+</html>

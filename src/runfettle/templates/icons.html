@@ -1,0 +1,3 @@
+{% macro icon(name) -%}
+<svg class="icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}

@@ -1,25 +1,27 @@
-{% extends "base.html" %}{% block content %}
-<a class="back" href="{{ url_for('agents') }}">← Agent versions</a>
-<div class="head"><div><h1>{{ ver.agent }} · v{{ ver.revision }}</h1><p>{{ config.workflow|capitalize }} · authored by {{ ver.actor }}</p></div>
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block content %}
+<a class="back ghost" href="{{ url_for('agents') }}">{{ icon('arrow-left') }} Agent versions</a>
+<div class="head"><div><h1>{{ ver.agent }} · <span class="mono">v{{ ver.revision }}</span></h1><p>{{ config.workflow|capitalize }} · authored by {{ ver.actor }}</p></div>
 <div class="meta"><span>Deployment</span><strong>{{ "Active" if active and active.version==ver.id else "Inactive" }}</strong></div></div>
 <div class="work">
 <div class="stack">
 <section class="panel"><div class="bar"><div><h2>Regression evaluation</h2><small>{{ dataset }}</small></div>
 {% if may_eval %}<form method="post" action="{{ url_for('test_version',version_id=ver.id) }}">
 <input type="hidden" name="csrf" value="{{ g.user.csrf }}"><button class="secondary">Run evaluation</button></form>{% endif %}</div>
-{% if latest %}<div class="evaluation"><strong>{{ "Passed" if latest.passed else "Failed" }}</strong><span>{{ latest.at|time_display }} · {{ latest.actor }}</span></div>
+{% if latest %}<div class="evaluation"><strong>{{ "Passed" if latest.passed else "Failed" }}</strong><span><time class="mono" datetime="{{ latest.at|time_iso }}">{{ latest.at|time_display }}</time> · {{ latest.actor }}</span></div>
 <div class="scroll" tabindex="0" role="region" aria-label="Evaluation result table"><table>
 <thead><tr><th scope="col">Fixture</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th><th scope="col">ms</th></tr></thead>
-<tbody>{% for item in cases %}<tr><th scope="row">{{ item.object }}</th><td>{{ item.expected }}</td>
-<td>{{ item.actual or item.error }}{% if item.model_label and item.model_label != item.actual %}<small>Model label: {{ item.model_label }}</small>{% endif %}</td><td>{{ "Pass" if item.pass else "Fail" }}</td><td>{{ item.latency_ms }}</td></tr>{% endfor %}</tbody>
+<tbody>{% for item in cases %}<tr><th class="mono" scope="row">{{ item.object }}</th><td>{{ item.expected }}</td>
+<td>{{ item.actual or item.error }}{% if item.model_label and item.model_label != item.actual %}<small>Model label: {{ item.model_label }}</small>{% endif %}</td><td>{{ "Pass" if item.pass else "Fail" }}</td><td class="mono">{{ item.latency_ms }}</td></tr>{% endfor %}</tbody>
 </table></div>
 {% if assessments|length>1 %}<details class="inset"><summary>Earlier evaluations</summary><ul class="clean">
-{% for entry in assessments[1:] %}<li>{{ entry.at|time_display }} · {{ "Passed" if entry.passed else "Failed" }} · {{ entry.actor }}</li>{% endfor %}</ul></details>{% endif %}
+{% for entry in assessments[1:] %}<li><time class="mono" datetime="{{ entry.at|time_iso }}">{{ entry.at|time_display }}</time> · {{ "Passed" if entry.passed else "Failed" }} · {{ entry.actor }}</li>{% endfor %}</ul></details>{% endif %}
 {% else %}<div class="empty">This version requires an evaluation before release.</div>{% endif %}</section>
 <section class="panel inset"><h2>Version configuration</h2><pre>{{ config.asdict()|tojson(indent=2) }}</pre></section>
 <section class="panel inset"><h2>Deployment history</h2>{% if history %}<ol class="clean timeline">
-{% for row in history %}<li><div><a href="{{ url_for('version_detail',version_id=row.version) }}">Version record #{{ row.version }}</a>
-<strong>{{ row.decision|capitalize }}</strong><small>{{ row.at|time_display }} · {{ row.actor }}</small></div><p>{{ row.note }}</p></li>{% endfor %}
+{% for row in history %}<li><div><a href="{{ url_for('version_detail',version_id=row.version) }}">Version record <span class="mono">#{{ row.version }}</span></a>
+<strong>{{ row.decision|capitalize }}</strong><small><time class="mono" datetime="{{ row.at|time_iso }}">{{ row.at|time_display }}</time> · {{ row.actor }}</small></div><p>{{ row.note }}</p></li>{% endfor %}
 </ol>{% else %}<p>No deployment decisions yet.</p>{% endif %}</section>
 </div>
 <aside class="panel inset"><h2>Release decision</h2>

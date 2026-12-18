@@ -47,6 +47,10 @@ def app_for(db, model, *, secure=False, hosts=("127.0.0.1",)):
     def time_display(value):
         return datetime.fromtimestamp(value, UTC).strftime("%b %d, %H:%M:%S UTC")
 
+    @app.template_filter()
+    def time_iso(value):
+        return datetime.fromtimestamp(value, UTC).isoformat()
+
     def authorize_at(conn):
         actor = accounts.principal(conn, request.cookies.get(COOKIE, ""))
         if actor is None or actor["csrf"] != g.user["csrf"]:

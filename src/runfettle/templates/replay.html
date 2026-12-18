@@ -1,5 +1,7 @@
-{% extends "base.html" %}{% block content %}
-<a class="back" href="{{ url_for('run_detail',run_id=receipt.run) }}">← Execution</a>
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block content %}
+<a class="back ghost" href="{{ url_for('run_detail',run_id=receipt.run) }}">{{ icon('arrow-left') }} Execution</a>
 <div class="head"><div><h1>Execution replay</h1><p>Reconstructed from {{ receipt.events }} recorded events.</p></div></div>
 <section class="panel inset"><h2>Recorded outcome</h2><pre>{{ receipt|tojson(indent=2) }}</pre></section>
 {% endblock %}
