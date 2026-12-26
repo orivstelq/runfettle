@@ -1,0 +1,19 @@
+.public{font-size:1rem;line-height:1.625}
+.public header{padding:12px 5vw;border-bottom:1px solid var(--line);background:white}
+.public nav{display:flex;flex-wrap:wrap;font-size:.875rem}
+.public main{padding:0 5vw 48px;gap:0}
+.intro{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:center;gap:5vw;padding:48px 0}
+.intro h1{font-size:2.25rem;line-height:1.17;letter-spacing:-.04em}
+.intro p{max-width:43ch}
+.public img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.public .story{display:grid;grid-template-columns:32% minmax(0,1fr);padding:32px 0;gap:24px;border-top:1px solid var(--line)}
+.public h2{font-size:1.125rem}
+.public ol,.public ul{margin:0;padding-left:20px;max-width:66ch}
+.public li+li{margin-top:12px}
+.public .guide{padding-top:32px;max-width:70ch;gap:16px}
+.guide h2{padding-top:12px}
+.public .brand{padding:0}
+.public pre{line-height:1.6;font-size:.8125rem}
+.public .actions{margin-top:8px}
+@media(max-width:959px){.intro{grid-template-columns:1fr;padding:24px 0}.public .story{grid-template-columns:1fr;gap:12px}.public header{gap:8px}.public nav a{padding:4px 8px}.public nav{margin-left:-8px}}
+@media(max-width:599px){.intro h1{font-size:1.75rem;line-height:1.22}}

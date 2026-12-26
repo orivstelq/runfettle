@@ -1,0 +1,27 @@
+{% from "shared.html" import pager %}
+<div class="results stack">
+{% if queue %}<div class="tabs">{% for key,name in [('pending','Pending'),('history','History'),('uncertain','Uncertain')] %}<a href="/approvals?queue={{ key }}"{% if queue==key %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</div>{% endif %}
+{% if not run %}
+<form class="fields" action="{{ '/approvals' if queue else '/runs' }}">
+{% if queue %}<input type="hidden" name="queue" value="{{ queue }}">{% endif %}
+<label>Run ID or object key<input name="q" maxlength="60" value="{{ request.args.get('q','') }}"></label>
+<label>Agent name<input name="agent" maxlength="60" value="{{ request.args.get('agent','') }}"></label>
+<label>Version<input name="version" type="number" min="1" value="{{ request.args.get('version','') }}"></label>
+{% for name,options in [('workflow',['document','investigation','ticket']),('status',statuses)] %}
+<label>{{ name|capitalize }}<select name="{{ name }}"><option value="">All</option>{% for item in options %}<option value="{{ item }}"{% if request.args.get(name)==item %} selected{% endif %}>{{ item|capitalize }}</option>{% endfor %}</select></label>
+{% endfor %}
+{% for name in ['from','to'] %}<label>{{ name|capitalize }} UTC<input type="datetime-local" name="{{ name }}" value="{{ request.args.get(name,'') }}"></label>{% endfor %}
+<div class="row"><button>Filter</button><a href="{{ request.path }}">Clear</a></div>
+</form>
+{% else %}<a href="{{ '/approvals' if queue else '/runs' }}?{{ request.args|urlencode }}">Back to results</a>{% endif %}
+{% if not rows %}<p class="empty">No matching {{ 'requests' if queue else 'runs' }}.</p>
+{% elif run %}<div class="panel">{% for item in rows %}
+<a class="result {{ 'selected' if run.id==item.id }}" href="/runs/{{ item.id }}?{{ dict(request.args,queue=queue)|urlencode }}" {% if run.id==item.id %}aria-current="true"{% endif %}>
+<strong>{{ item.object_key }}</strong><span class="{{ item.status }}">{{ item.status|capitalize }}</span>
+<small>{{ item.agent }} · v{{ item.revision }} · {{ item.requester }}</small>
+<time>{{ (item.deadline if queue=='pending' else item.created)|time_display }}</time></a>{% endfor %}</div>
+{% else %}<div class="tablewrap responsive"><table><thead><tr><th>Object / run</th><th>Agent</th><th>Workflow</th><th>Requester</th><th>Status</th><th>{{ 'Expires' if queue=='pending' else 'Started' }} UTC</th></tr></thead><tbody>
+{% for item in rows %}<tr><th><a href="/runs/{{ item.id }}?{{ dict(request.args,queue=queue)|urlencode }}"><code>{{ item.object_key }}</code></a><small class="mono">{{ item.id[:10] }}</small></th><td>{{ item.agent }} · v{{ item.revision }}</td><td>{{ item.workflow }}</td><td>{{ item.requester }}</td><td class="{{ item.status }}">{{ item.status|capitalize }}</td><td><time>{{ (item.deadline if queue=='pending' else item.created)|time_display }}</time></td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{{ pager(page,more) }}
+</div>

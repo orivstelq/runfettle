@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runfettle · Local agent control plane</title>
+<link rel="stylesheet" href="demo/style.css"><link rel="stylesheet" href="site.css"></head>
+<body class="public"><a class="skip" href="#main">Skip to content</a>
+<header class="head"><a class="brand" href="./">Runfettle</a>
+<nav aria-label="Product"><a href="./" aria-current="page">Overview</a><a href="demo/">Interactive Demo</a><a href="docs/">Documentation</a><a href="https://github.com/orivstelq/runfettle">GitHub</a><a href="install/">Installation</a></nav></header>
+<main id="main">
+<section class="intro"><div class="stack">
+<h1>Agent deployment.<br>Controlled execution.</h1>
+<p>Runfettle is a local control plane for deploying, evaluating and supervising task-specific AI agents.</p>
+<div class="actions"><a class="button primary" href="demo/">Try Demo</a><a class="button" href="install/">Install</a></div>
+<small>Recorded examples run in your browser. Live inference stays on your machine.</small>
+</div>
+<a href="execution-desktop.png"><img src="execution-desktop.png" width="1440" height="960" alt="Runfettle console showing the ticket source, raw prediction and checked routing result"></a>
+</section>
+<section class="story"><h2>How a ticket changes hands</h2>
+<ol>
+<li>A developer registers the ticket agent with a reader, a routing permission and execution limits. A reviewer checks the evaluation before deploying that version.</li>
+<li>An operator queues a damaged parcel report. The worker reads revision 1 and proposes fulfillment. The ticket stays unassigned.</li>
+<li>A separate reviewer checks the evidence and the proposed change. An approved write compares the revision and records a receipt. Replay reads the events without calling the model again.</li>
+</ol></section>
+<section class="story"><h2>Run locally</h2><div class="stack">
+<p>After <a href="install/">installing the release</a>, open the sample traces without downloading a model.</p>
+<pre>runfettle demo</pre>
+<p><a href="docs/">Architecture and operating limits</a> · <a href="https://github.com/orivstelq/runfettle/releases/tag/v1.0.0">Release assets</a></p>
+</div></section></main></body></html>

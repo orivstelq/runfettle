@@ -13,8 +13,17 @@ COUNT = re.compile(r"\b(?:Ship|Received) ([0-9]{1,8})\b", re.I)
 
 
 def document_fields(label, body):
-    reference = re.search(REF[label], body, re.I)
-    result = {"reference": reference.group(1).upper() if reference else None}
+    references = {
+        (kind, ref.upper())
+        for kind, pattern in REF.items()
+        for ref in re.findall(pattern, body, re.I)
+    }
+    reference = (
+        next(iter(references))[1]
+        if len(references) == 1 and next(iter(references))[0] == label
+        else None
+    )
+    result = {"reference": reference}
     if label == "invoice":
         values = {
             (currency.upper(), int(Decimal(amount.replace(",", "") + cents) * 100))
@@ -29,4 +38,37 @@ def document_fields(label, body):
             review_required=len(counts) != 1,
         )
     result["review_required"] |= reference is None
+    return result
+
+
+# Conservative scope check. These patterns can veto a route, never select one.
+TICKET_SIGNALS = {
+    "access": r"\b(?:password|login|sign[ -]?in|log in|access|locked out|invitation|account recovery|authentication|verification code)\b",
+    "billing": r"\b(?:refunds?|invoices?|billing|billed|payments?|charges?|charged|credit|debited|paid|card statement)\b",
+    "fulfillment": r"\b(?:deliver(?:y|ed|ies)|shipping|shipments?|shipped|parcels?|packages?|carriers?|tracking|courier|freight|dispatch)\b",
+}
+
+
+def checked_prediction(workflow, label, record):
+    from .contracts import investigation_label, telemetry
+
+    result = {"model_label": label, "label": label, "abstained": False}
+    if workflow == "document":
+        result["fields"] = document_fields(label, record["body"])
+        if result["fields"]["review_required"]:
+            result.update(
+                label=None, abstained=True, check="Missing or conflicting document fields"
+            )
+    elif workflow == "investigation":
+        facts = telemetry(record["facts"])
+        result["fields"] = facts
+        result["label"] = investigation_label(label, facts)
+        result["check"] = "Checked stock counts and supplier lateness"
+    else:
+        source = record["title"] + "\n" + record["body"]
+        signals = {kind for kind, pat in TICKET_SIGNALS.items() if re.search(pat, source, re.I)}
+        if signals != {label}:
+            result.update(
+                label=None, abstained=True, check="Route lacks unambiguous support in the ticket"
+            )
     return result

@@ -1,42 +1,26 @@
-{% from "icons.html" import icon %}
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · Runfettle</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='console.css') }}">
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="shell">
-    <header class="rail">
-      <a class="brand" href="{{ url_for('runs') }}">
-        <span class="brand-mark">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false">
-            <path d="M4 17h4l3-10h9M9 17h5l2-6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        Runfettle
-      </a>
-      {% if g.user %}
-      <nav aria-label="Primary">
-        <a href="{{ url_for('runs') }}"{% if request.endpoint in ('runs', 'run_detail', 'replay_view') %} aria-current="page"{% endif %}>{{ icon('list-tree') }} Executions</a>
-        <a href="{{ url_for('agents') }}"{% if request.endpoint in ('agents', 'version_detail') %} aria-current="page"{% endif %}>{{ icon('layers-2') }} Agent versions</a>
-        <a href="{{ url_for('tools') }}"{% if request.endpoint == 'tools' %} aria-current="page"{% endif %}>{{ icon('wrench') }} Registered tools</a>
-      </nav>
-      <form class="session" method="post" action="{{ url_for('sign_out') }}">
-        <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
-        <span class="avatar" aria-hidden="true">{{ g.user.name[:1]|upper }}</span>
-        <div class="session-user">
-          <strong>{{ g.user.name }}</strong>
-          <small>{{ g.user.role|capitalize }}</small>
-        </div>
-        <button class="ghost icon-button" aria-label="Sign out" title="Sign out">{{ icon('log-out') }}</button>
-      </form>
-      {% endif %}
-    </header>
-    <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
-  </div>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Runfettle</title>
+<link rel="stylesheet" href="/static/demo/style.css">
+<script defer src="/static/console.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+<header class="rail">
+<a class="brand" href="/">Runfettle</a>
+{% if g.user %}
+<button class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" aria-label="Primary">
+{% for path,name in [('/','Overview'),('/agents','Agents'),('/runs','Runs'),('/approvals','Approvals'),('/evaluations','Evaluations'),('/connectors','Connectors'),('/settings','Settings')] %}
+<a href="{{ path }}"{% if (path=='/' and request.path=='/') or (path!='/' and request.path.startswith(path) and not (queue and path=='/runs')) or (path=='/approvals' and queue) %} aria-current="page"{% endif %}>{{ name }}{% if path=='/approvals' and g.pending %} <span>{{ g.pending }}</span>{% endif %}</a>
+{% endfor %}
+</nav>
+<form class="session" method="post" action="/signout">
+<input type="hidden" name="csrf" value="{{ g.user.csrf }}">
+<strong>{{ g.user.name }}</strong><small>{{ g.user.role|capitalize }}</small><button>Sign out</button>
+</form>
+{% endif %}
+</header>
+<main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+</div></body></html>

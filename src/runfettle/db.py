@@ -28,13 +28,19 @@ class Database:
         sql = files("runfettle").joinpath(package).read_text()
         with self.connect(write=True) as conn:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
+            target = 2 if package == "schema.sql" else 1
+            if not 0 <= version <= target:
                 raise ValueError("unsupported database schema")
             if not version:
                 for statement in sql.split(";"):
                     if statement.strip():
                         conn.execute(statement)
                 conn.execute("PRAGMA user_version=1")
+            if target == 2 and version < 2:
+                for statement in files("runfettle").joinpath("upgrade.sql").read_text().split(";"):
+                    if statement.strip():
+                        conn.execute(statement)
+                conn.execute("PRAGMA user_version=2")
         with closing(sqlite3.connect(self.path, timeout=4)) as conn:
             if conn.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
                 raise ValueError("database must be on a local filesystem supporting WAL")

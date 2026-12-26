@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Installation · Runfettle</title>
+<link rel="stylesheet" href="../demo/style.css"><link rel="stylesheet" href="../site.css"></head>
+<body class="public"><a class="skip" href="#main">Skip to content</a>
+<header class="head"><a class="brand" href=".././">Runfettle</a>
+<nav aria-label="Product"><a href=".././">Overview</a><a href="../demo/">Interactive Demo</a><a href="../docs/">Documentation</a><a href="https://github.com/orivstelq/runfettle">GitHub</a><a href="../install/" aria-current="page">Installation</a></nav></header>
+<main id="main" class="guide">
+<h1>Install Runfettle 1.0.0</h1>
+<p>Use Python 3.12, uv and a local disk with SQLite WAL. Live inference was verified on an Apple M2 Mac with 8 GB memory. Start with the recorded demo on a machine without a model.</p>
+<h2>Verify and install</h2>
+<p>Start in an empty directory in a macOS terminal. With GitHub CLI installed, download the <a href="https://github.com/orivstelq/runfettle/releases/tag/v1.0.0">release assets</a> and compare the manifest digest with the one on GitHub.</p>
+<pre>gh release download v1.0.0 -R orivstelq/runfettle
+shasum -a 256 SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+uv venv --python 3.12
+uv pip sync --require-hashes runfettle-runtime.txt
+uv pip install --no-deps runfettle-1.0.0-py3-none-any.whl
+source .venv/bin/activate
+runfettle demo</pre>
+<p>Visit <code>http://127.0.0.1:8034/</code>. Select a run, inspect the records and replay its events. Decisions affect only the current tab. Press Ctrl-C to stop.</p>
+<h2>Run a live workflow</h2>
+<p>Use the <a href="https://github.com/orivstelq/runfettle/blob/v1.0.0/docs/operator.md#local-model">model setup and checksums</a> to start the local server. The optional model is 1.12 GB and the verified macOS arm64 runtime archive is 17.3 MB. Reserve at least 2 GB of disk space plus room for records and backups.</p>
+<pre>runfettle setup
+runfettle model-config http://127.0.0.1:8033 qwen25-6a1a2eb6d15622bf 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e llama-b13171
+runfettle up</pre>
+<p>Setup requires a new workspace and separate developer, operator and reviewer accounts. Return to the loopback address. In Agents, register a document version and evaluate it. Have a reviewer deploy the passing version. As operator, queue DOC-216 under Runs and inspect the extracted amount.</p>
+<p>Run <code>runfettle doctor</code> in a second activated terminal in the same directory. For upgrades and recovery read the <a href="https://github.com/orivstelq/runfettle/blob/v1.0.0/docs/operator.md">operator guide</a>.</p>
+</main></body></html>

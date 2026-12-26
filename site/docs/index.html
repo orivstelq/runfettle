@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentation · Runfettle</title>
+<link rel="stylesheet" href="../demo/style.css"><link rel="stylesheet" href="../site.css"></head>
+<body class="public"><a class="skip" href="#main">Skip to content</a>
+<header class="head"><a class="brand" href=".././">Runfettle</a>
+<nav aria-label="Product"><a href=".././">Overview</a><a href="../demo/">Interactive Demo</a><a href="../docs/" aria-current="page">Documentation</a><a href="https://github.com/orivstelq/runfettle">GitHub</a><a href="../install/">Installation</a></nav></header>
+<main id="main" class="guide">
+<h1>Architecture and operation</h1>
+<p>Runfettle supervises three fixed workflows. A document agent extracts text fields, an investigation agent checks inventory and supplier signals, and a ticket agent recommends a route. Only ticket routing can change a record.</p>
+<h2>What runs locally</h2>
+<p>Waitress serves the authenticated Flask console on loopback. A worker claims bounded stages from the control database. The worker runs the bundled MCP reader over stdio and sends a structured request to a local llama.cpp server. Versions, decisions and execution events live in SQLite.</p>
+<h2>Where approval applies</h2>
+<p>Deployment approval selects an evaluated version. Routing approval applies to one proposed change at one revision. A separate SQLite connector commits that change and its receipt together. If the worker stops after commit, a retry with the identical effect ID retrieves the original receipt.</p>
+<p>For an uncertain effect, stop dispatching further changes to the ticket. Inspect <code>runfettle effect-status RUN_ID</code>, compare the receipt and the current source, and reconcile with the owner.</p>
+<h2>Scope and limits</h2>
+<p>One installation assumes one trusted host owner. SQLite records can be modified by that owner. The connector’s recovery behavior does not extend to arbitrary external services. The local console provides neither distributed execution nor tenant isolation.</p>
+<h2>Guides</h2>
+<ul>
+<li><a href="../install/">Installation and first run</a></li>
+<li><a href="https://github.com/orivstelq/runfettle/blob/v1.0.0/docs/operator.md">Operations, connector import and recovery</a></li>
+<li><a href="https://github.com/orivstelq/runfettle/blob/v1.0.0/docs/architecture.md">Execution and deployment contracts</a></li>
+<li><a href="https://github.com/orivstelq/runfettle/blob/v1.0.0/docs/verification.md">Evaluation and verification</a></li>
+<li><a href="https://github.com/orivstelq/runfettle/blob/v1.0.0/SECURITY.md">Security assumptions</a></li>
+</ul></main></body></html>

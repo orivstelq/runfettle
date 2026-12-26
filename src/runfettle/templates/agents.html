@@ -1,31 +1,24 @@
-{% extends "base.html" %}{% block content %}
-<div class="head"><div><h1>Agent versions</h1><p>Configure a workflow, evaluate it, and record a deployment decision.</p></div></div>
-<section class="panel"><div class="bar"><h2>Version register</h2></div>
-{% if versions %}<div tabindex="0" class="scroll" role="region" aria-label="Agent version table">
-<table><thead><tr><th scope="col">Agent</th><th scope="col">Revision</th><th scope="col">Evaluation</th><th scope="col">Deployment</th><th scope="col">Author</th></tr></thead>
-<tbody>{% for ver in versions %}<tr>
-<th scope="row"><a href="{{ url_for('version_detail',version_id=ver.id) }}">{{ ver.agent }} <span class="mono">v{{ ver.revision }}</span></a></th>
-<td class="mono">{{ ver.revision }}</td><td>{{ "Passed" if ver.passed else "Failed" if ver.passed == 0 else "Pending" }}</td>
-<td>{{ "Active" if ver.current==ver.id else "Inactive" }}</td><td>{{ ver.actor }}</td></tr>{% endfor %}</tbody></table></div>
-{% else %}<div class="empty">No agent versions are registered.</div>{% endif %}
-{% if page>1 or more %}<nav class="paginator" aria-label="Version pages">
-{% if page>1 %}<a href="{{ url_for('agents',page=page-1) }}">Previous</a>{% endif %}<span>Page {{ page }}</span>
-{% if more %}<a href="{{ url_for('agents',page=page+1) }}">Next</a>{% endif %}</nav>{% endif %}
-</section>
-{% if can_create %}<details class="panel inset new-agent">
-<summary>Register an agent version</summary>
-<form class="form" method="post">
+{% extends 'base.html' %}{% from 'shared.html' import pager %}
+{% block content %}
+<h1>Agents</h1>
+{% if can_create %}
+<details class="pane" {% if not versions or draft %}open{% endif %}><summary>Register an agent version</summary>
+<form class="stack" method="post" action="/agents">
 <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
-<label for="agent">Agent name</label><input id="agent" name="agent" maxlength="60" required>
-<label for="spec">Version configuration</label><textarea class="mono" id="spec" name="spec" rows="10" maxlength="3000" required>{
-  "workflow": "document",
-  "instruction": "Use the evidence to select its category.",
-  "tools": ["document_read"],
-  "tool_budget": 4,
-  "token_budget": 128,
-  "attempts": 2,
-  "deadline_seconds": 300
-}</textarea>
-<button>Register version</button>
-</form></details>{% endif %}
+<div class="grid">
+<label>Agent name<input name="agent" value="{{ draft.get('agent','') }}" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}" maxlength="60" required></label>
+<label>Workflow<select name="workflow" id="workflow">{% for kind,reader in tools.items() %}<option value="{{ kind }}" data-reader="{{ reader }}" {% if draft.workflow==kind %}selected{% endif %}>{{ kind|capitalize }}</option>{% endfor %}</select></label></div>
+<label>Instruction<textarea name="instruction" maxlength="550" required>{{ draft.get('instruction','Use the evidence to select its category.') }}</textarea></label>
+<div class="row">Required reader <code id="reader">document_read</code><label class="row"><input type="checkbox" name="routing" {% if "ticket_route" in draft.tools %}checked{% endif %}>Permit ticket routing after separate review</label></div>
+<div class="fields">{% for name,label,low,high,value in [('tool_budget','Tool calls',1,12,5),('token_budget','Output tokens',32,512,128),('attempts','Attempts per stage',1,4,2),('deadline_seconds','Deadline in seconds',20,3600,300)] %}
+<label>{{ label }}<input type="number" name="{{ name }}" min="{{ low }}" max="{{ high }}" value="{{ draft.get(name,value) }}" required></label>
+{% endfor %}</div>
+<p>Local model · {{ g.model.alias }}</p><code>{{ g.model.fingerprint }}</code>
+<div class="actions"><button class="primary">Register version</button><small>Creates an immutable revision. Evaluation and deployment are separate.</small></div>
+</form></details>
+{% endif %}
+<h2>Version history</h2>
+{% if versions %}<div class="tablewrap responsive"><table><thead><tr><th>Agent</th><th>Workflow</th><th>Author</th><th>Created</th><th>Evaluation</th><th>Deployment</th></tr></thead><tbody>
+{% for v in versions %}<tr><th><a href="/agents/{{ v.id }}">{{ v.agent }} · v{{ v.revision }}</a></th><td>{{ (v.spec|decode).workflow }}</td><td>{{ v.actor }}</td><td><time>{{ v.created|time_display }}</time></td><td>{{ 'Not evaluated' if v.passed==none else ('Passed' if v.passed else 'Failed') }}</td><td>{{ 'Selected' if v.current==v.id else 'Inactive' }}</td></tr>{% endfor %}
+</tbody></table></div>{{ pager(page,more) }}{% else %}<p class="empty">No versions registered.</p>{% endif %}
 {% endblock %}

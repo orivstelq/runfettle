@@ -41,7 +41,7 @@ async def _stdio(path, name, arguments, allow_write):
             {
                 "protocolVersion": PROTOCOL,
                 "capabilities": {},
-                "clientInfo": {"name": "runfettle", "version": "0.1.0"},
+                "clientInfo": {"name": "runfettle", "version": "1.0.0"},
             },
             1,
         )

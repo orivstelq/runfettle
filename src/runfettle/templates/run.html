@@ -1,121 +1,49 @@
-{% extends "base.html" %}
-{% from "icons.html" import icon %}
+{% extends "base.html" %}{% from 'shared.html' import raw,timeline %}
 {% block content %}
-<a class="back ghost" href="{{ url_for('runs') }}">{{ icon('arrow-left') }} Executions</a>
-<div class="head run-head">
-  <div>
-    <h1 class="mono">{{ run.object_key }}</h1>
-    <p class="run-meta">
-      <a href="{{ url_for('version_detail', version_id=ver.id) }}">{{ ver.agent }} · <span class="mono">v{{ ver.revision }}</span></a>
-      <span aria-hidden="true">·</span>
-      <span>{{ run.requester }}</span>
-      <span aria-hidden="true">·</span>
-      <span class="mono">{{ run.id[:8] }}</span>
-    </p>
-  </div>
-  <span class="state {{ run.status }}">{{ run.status }}</span>
-</div>
-
-<div class="work run-work">
-  <section class="panel inset run-evidence">
-    <div class="section-title">
-      <h2>Evidence and result</h2>
-      <a class="ghost" href="{{ url_for('run_detail', run_id=run.id) }}">{{ icon('refresh-cw') }} Refresh</a>
-    </div>
-    {% if evidence %}
-    <div class="evidence-record">
-      <h3>{{ evidence.title }}</h3>
-      <p>{{ evidence.body }}</p>
-      <small>Connector revision <span class="mono">{{ evidence.revision }}</span></small>
-    </div>
-    {% else %}
-    <p>Evidence has not arrived.</p>
-    {% endif %}
-    {% if result %}
-    <dl class="facts evidence-facts">
-      <dt>Classification</dt>
-      <dd>{{ result.label }}{% if result.model_label and result.model_label != result.label %}<small>Model label: {{ result.model_label }}</small>{% endif %}</dd>
-      {% for key, value in (result.fields or {})|dictsort %}
-      <dt>{{ key|replace('_', ' ')|capitalize }}</dt>
-      <dd>{{ value if value is not none else "Unavailable" }}</dd>
-      {% endfor %}
-    </dl>
-    {% endif %}
-    {% if run.summary %}<p>{{ run.summary }}</p>{% endif %}
-  </section>
-
-  <aside class="stack run-controls">
-    {% if action %}
-    <section class="panel inset">
-      <h2>Requested effect</h2>
-      <dl class="facts">
-        <dt>Ticket</dt><dd class="mono">{{ action.key }}</dd>
-        <dt>Route to</dt><dd>{{ action.label }}</dd>
-        <dt>Expected revision</dt><dd class="mono">{{ action.revision }}</dd>
-      </dl>
-      {% if review %}
-      <p>{{ review.decision|capitalize }} · {{ review.actor }}<small>{{ review.note }}</small></p>
-      {% endif %}
-      {% if can_review %}
-      <form method="post" class="form review-form">
-        <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
-        <input type="hidden" name="effect" value="{{ run.effect_id }}">
-        <label for="note">Review note</label>
-        <textarea id="note" name="note" maxlength="500" rows="3" required></textarea>
-        <div class="buttons">
-          <button name="action" value="allow">Approve routing</button>
-          <button class="secondary" name="action" value="deny">Deny</button>
-        </div>
-      </form>
-      {% elif run.status == 'waiting' %}
-      <p>Awaiting a separate reviewer.</p>
-      {% endif %}
-    </section>
-    {% endif %}
-    <section class="panel inset">
-      <h2>Execution limits</h2>
-      <dl class="facts">
-        <dt>Tool calls</dt><dd class="mono">{{ run.tool_calls }} / {{ config.tool_budget }}</dd>
-        <dt>Output tokens reserved</dt><dd class="mono">{{ run.token_reserve }} / {{ config.token_budget }}</dd>
-        <dt>Deadline</dt><dd class="mono"><time datetime="{{ run.deadline|time_iso }}">{{ run.deadline|time_display }}</time></dd>
-        <dt>Current stage</dt><dd>{{ run.phase }}</dd>
-      </dl>
-      {% if can_cancel or can_retry %}
-      <form method="post" class="buttons">
-        <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
-        {% if can_cancel %}<button class="secondary" name="action" value="cancel">Cancel run</button>{% endif %}
-        {% if can_retry %}<button name="action" value="retry">Retry stage</button>{% endif %}
-      </form>
-      {% endif %}
-    </section>
-  </aside>
-
-  <section class="panel run-trace">
-    <div class="bar">
-      <h2>Execution trace</h2>
-      <div class="links">
-        <a class="ghost" href="{{ url_for('replay_view', run_id=run.id) }}">{{ icon('rotate-ccw') }} Replay</a>
-        <a class="ghost" href="{{ url_for('trace', run_id=run.id) }}">{{ icon('download') }} Export JSON</a>
-      </div>
-    </div>
-    <ol class="clean trace-list" role="list">
-      {% for entry in record.events %}
-      {% set offset = entry.at - record.events[0].at %}
-      <li>
-        <details>
-          <summary class="trace-row">
-            {{ icon('chevron-right') }}
-            <span>{{ entry.kind|replace('_', ' ')|capitalize }}{% if entry.kind == 'attempt' %} · {{ entry.data.phase|capitalize }} <span class="mono">{{ entry.data.number }}</span>{% endif %}</span>
-            <span class="trace-time mono">
-              {% if offset %}<span class="trace-offset" title="Offset from first event">{{ '%+ds'|format(offset) }}</span>{% endif %}
-              <time datetime="{{ entry.at|time_iso }}">{{ entry.at|time_display }}</time>
-            </span>
-          </summary>
-          <pre>{{ entry.data|tojson(indent=2) }}</pre>
-        </details>
-      </li>
-      {% endfor %}
-    </ol>
-  </section>
-</div>
+<div class="head"><h1>{{ 'Approvals' if queue else 'Runs' }}</h1><a class="button" href="{{ request.full_path }}">Refresh</a></div>
+<div class="split {{ 'approval' if queue }}">
+{% include 'results.html' %}
+<div class="detail stack">
+<a class="back" href="{{ '/approvals' if queue else '/runs' }}?{{ request.args|urlencode }}">Back to results</a>
+<div role="status" id="freshness"></div>
+{% set valid=current and action and current.revision==action.revision %}
+<article id="inspection" class="pane stack" data-state="{{ run.status }}" data-seq="{{ record.events[-1].seq }}" data-review="{{ current.revision if valid and can_review else 0 }}" {% if run.status in ('queued','running','waiting') and run.deadline>g.now %}data-watch{% endif %}>
+<div class="head"><h2 class="object">{{ run.object_key }}</h2><strong class="{{ run.status }}">{{ run.status|capitalize }}</strong></div>
+<p><a href="/agents/{{ ver.id }}">{{ ver.agent }} · v{{ ver.revision }}</a> · {{ config.workflow }} · Requested by {{ run.requester }}</p>
+<code>{{ run.id }}</code>
+<dl><dt>Started</dt><dd><time>{{ run.created|time_display }}</time></dd><dt>Deadline</dt><dd><time>{{ run.deadline|time_display }}</time></dd>
+<dt>Elapsed</dt><dd>{{ [0,(g.now if run.status in ('running','waiting','queued') else run.updated)-run.created]|max }} s · {{ run.phase }} · {{ run.attempts }} attempt{{ "s" if run.attempts!=1 }}</dd>
+<dt>Tool calls</dt><dd>{{ run.tool_calls }} / {{ config.tool_budget }}</dd>
+<dt>Output tokens</dt><dd>{{ result.tokens if result else 'Unknown' }} reported · {{ run.token_reserve }} / {{ config.token_budget }} reserved</dd></dl>
+{% if run.summary %}<p class="notice">{{ run.summary }}</p>{% endif %}
+{% if run.status=='uncertain' %}<p class="warn">Do not resend. Run <code>runfettle effect-status {{ run.id }}</code> in this workspace and reconcile the receipt with the connector owner.</p>{% endif %}
+{% if evidence %}<section class="rule stack"><h2>Source evidence · revision {{ evidence.revision }}</h2>
+<strong>{{ evidence.title }}</strong><p>{{ evidence.body }}</p>
+{% if run.request_note %}<p>Requester note · {{ run.request_note }}</p>{% endif %}
+{% if evidence.facts %}<pre>{{ evidence.facts|tojson(indent=2) }}</pre>{% endif %}</section>{% endif %}
+{% if result %}<section class="rule stack"><h2>Prediction</h2><dl><dt>Raw model label</dt><dd><code>{{ result.model_label|default(result.label) }}</code></dd><dt>Checked result</dt><dd><strong>{{ result.label or 'Abstained · manual review required' }}</strong></dd></dl>
+{% if result.check %}<p>{{ result.check }}</p>{% endif %}
+{% if result.fields %}<pre>{{ result.fields|tojson(indent=2) }}</pre>{% endif %}
+{% if result.request %}{{ raw('Model request',result.request) }}{% else %}<small>Model request unavailable for this run.</small>{% endif %}</section>{% endif %}
+{% if action %}<section class="rule stack">
+<div class="head"><h2>Ticket routing</h2><small>{{ "Review deadline" if review else "Expires" }} {{ run.deadline|time_display }}</small></div>
+<div class="comparison"><div>Current route<strong>{{ (current.route or 'Unassigned') if current else 'Unavailable' }}</strong><small>{{ 'Revision ' ~ current.revision if current else 'Check connector' }}</small></div>
+<div>Proposed route<strong>{{ action.label }}</strong><small>Recorded route · {{ evidence.route or "Unassigned" }} at revision {{ action.revision }}</small></div></div>
+<small>Effect ID</small><code>{{ run.effect_id }}</code>
+{% if review %}<p>{{ 'Approved' if review.decision=='allow' else 'Rejected' }} by {{ review.actor }} · {{ review.at|time_display }}</p><p>{{ review.note }}</p>
+{% elif run.status=='waiting' %}
+{% if g.now>=run.deadline %}<p class="warn">Approval expired.</p>
+{% elif not valid %}<p class="warn">Source unavailable or revision changed. Queue a new run.</p>
+{% elif can_review %}<form class="stack" method="post" action="/runs/{{ run.id }}">
+<input type="hidden" name="csrf" value="{{ g.user.csrf }}"><input type="hidden" name="effect" value="{{ run.effect_id }}">
+<label>Review note<textarea name="note" required maxlength="500"></textarea></label>
+<div class="actions"><button name="action" value="deny">Reject routing</button><button name="action" value="allow" class="primary">Approve routing</button></div></form>
+{% else %}<p>Awaiting a separate reviewer.</p>{% endif %}{% endif %}
+{% for e in record.events if e.kind=='effect_receipt' %}<h3>Connector receipt · {{ 'Changed' if e.data.changed else 'No change' }}</h3><pre>{{ e.data|tojson(indent=2) }}</pre>{% endfor %}
+</section>{% endif %}
+{% if can_cancel or can_retry %}<form method="post" action="/runs/{{ run.id }}"><input name="csrf" type="hidden" value="{{ g.user.csrf }}"><button name="action" value="{{ 'cancel' if can_cancel else 'retry' }}">{{ 'Cancel run' if can_cancel else 'Retry stage' }}</button></form>{% endif %}
+<section class="rule stack"><div class="head"><h2>Execution trace</h2><div class="row"><a href="/runs/{{ run.id }}/replay">Replay</a><a href="/runs/{{ run.id }}/trace.json" download>Export JSON</a></div></div>
+<small>Exports include source text and may contain sensitive information.</small>
+{{ timeline(record) }}</section>
+</article></div></div>
 {% endblock %}

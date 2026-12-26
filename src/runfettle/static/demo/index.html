@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Recorded demo · Runfettle</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="demo.css">
+<script defer src="demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><strong>Runfettle</strong><span class="muted">Recorded example · no live inference</span><button id="reset">Reset demo</button></header>
+<main id="main">
+<div class="head"><h1>Execution explorer</h1><button id="compare">Compare versions</button></div>
+<div id="loading" role="status">Loading verified examples…</div>
+<section id="comparison" hidden aria-label="Version comparison"></section>
+<section id="workspace" hidden aria-label="Recorded executions" class="stack">
+<div class="row filters">
+<label>Agent<select id="agent"><option value="">All agents</option><option>ticket</option><option>investigation</option><option>document</option></select></label>
+<label>Version<select id="version"><option value="">All versions</option><option value="1">v1</option><option value="2">v2</option></select></label>
+<label>Status<select id="state"><option value="">All statuses</option><option>waiting</option><option>succeeded</option><option>failed</option></select></label>
+</div>
+<div class="split">
+<section class="examples"><h2>Recorded runs</h2><div id="list"></div></section>
+<article class="pane stack" id="detail" tabindex="-1"></article></div>
+</section></main>
+</body></html>

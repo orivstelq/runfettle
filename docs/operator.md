@@ -1,15 +1,16 @@
 # Install and operate Runfettle
 
-## Install
+## Installation
 
-Use Python 3.12, uv and a local filesystem supporting SQLite WAL. From a source checkout, run `uv sync --locked` and prefix commands with `uv run --locked`. From a release, verify the wheel and requirements against `SHA256SUMS`, then install into a fresh environment.
+Follow the [wheel instructions](../README.md#start-with-a-recording) in a
+new directory. To develop from source use `uv sync --locked --python 3.12`
+and prefix commands with `uv run --locked`. Stop the recorded demo before
+using the default operational port.
 
-```sh
-uv venv --python 3.12
-uv pip sync --require-hashes ./runfettle-runtime.txt
-uv pip install --no-deps ./runfettle-0.1.0-py3-none-any.whl
-source .venv/bin/activate
-```
+The live reference platform is macOS 27.3 arm64, Apple M2 with 8 GB RAM,
+CPython 3.12.16. CI exercises the locked Python suite on macOS 15 and
+Ubuntu. Compatibility tests do not establish live inference performance
+on those runners. Windows and network filesystems are outside this release.
 
 ## Local model
 
@@ -28,38 +29,114 @@ llama-server -m qwen2.5-1.5b-instruct-q4_k_m.gguf -a qwen25-6a1a2eb6d15622bf \
   --parallel 1 --ctx-size 2048 --threads 2 --batch-size 256 --ubatch-size 128
 ```
 
-In another terminal:
+Downloads are optional. Reserve at least 2 GB of local disk for the 1.12 GB
+GGUF, 17.3 MB macOS arm64 archive, extraction and Python environment.
+Keep additional room for traces and backups. Check files with
+`shasum -a 256 FILE` and confirm `llama-server --version` reports build
+13171, commit 88405c1af. The alias includes the digest prefix. A matching
+alias alone cannot establish provenance.
+
+## Initialize and supervise
+
+In a second activated terminal use a new directory. The default workspace
+is `runfettle-state` relative to the current directory. To choose another
+location put `--state PATH` before each subcommand. Keep the directory on a
+local filesystem with SQLite WAL and restrict it to its owner.
 
 ```sh
-runfettle init --sample
+runfettle setup
 runfettle model-config http://127.0.0.1:8033 qwen25-6a1a2eb6d15622bf \
   6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e llama-b13171
-runfettle user-add author developer
-runfettle user-add operator operator
-runfettle user-add reviewer reviewer
-runfettle serve
+runfettle up
 ```
 
-Run `runfettle worker` in a third terminal. Sign in to [the console](http://127.0.0.1:8034). Use **Agent versions** as the author, register a version and run its evaluation. As the reviewer, record a deployment decision. As the operator, queue a run using the active version and a connector object key. Refresh the execution view to check durable worker progress.
+Setup prompts for separate developer, operator and reviewer names and
+passwords in the terminal. It seeds synthetic examples and refuses to
+replace an existing directory. Use individual accounts for real operation.
+The sample exercise demonstrates roles, not independent human oversight.
 
-The built-in training objects and corresponding version tools are:
+Open [the console](http://127.0.0.1:8034/). Run `runfettle doctor` from a
+second activated terminal with the same workspace. A zero exit requires
+healthy schemas and file modes, the configured model and a matching worker
+heartbeat within 30 seconds. Ctrl-C stops the launcher and joins the worker.
+Stop the independently managed model server separately.
 
-| Workflow | Example object | Tools |
-| --- | --- | --- |
-| `document` | `DOC-216` | `document_read` |
-| `investigation` | `SIG-533` | `signal_read` |
-| `ticket` | `TCK-304` | `ticket_read`, optionally `ticket_route` |
+For an empty workspace use `runfettle init` instead of setup. The owner
+can run `runfettle user-add NAME ROLE` and `runfettle user-disable NAME`.
+Options for ROLE are developer, operator, reviewer and admin. Configure
+the model before running `runfettle serve` and `runfettle worker` separately.
+Use `worker --once` to process at most one stage. Do not expose the
+management socket through a public proxy or tunnel.
 
-The default configuration form is a document version. Use the corresponding workflow and tool names for other agents. Start with a tool budget of 5, output token budget of 128, two attempts per stage and a 300-second deadline. A version that includes `ticket_route` asks for a separate reviewer before writing. Versions without the write permission record a recommendation only. Refresh the run after approving to see its connector receipt.
+## First execution
 
-## Connector and recovery
+1. As the developer open Agents. Register a document version with the
+   default limits, open its version and run the regression evaluation.
+2. As the reviewer, inspect the cases and record a deployment decision
+   with a reason. A rejection requires a new evaluation before deployment.
+3. As the operator, open Runs, choose the agent and queue `DOC-216`.
+   Open the result and check reference IV-4217 and USD 126050 minor units.
+4. For investigation use `SIG-533`. For ticket routing use `TCK-304`
+   with routing enabled. In Approvals compare the unassigned record at
+   revision 1 with the proposed route. Review the source before deciding.
+5. Check the receipt on the run after dispatch. Export only to a protected
+   location. `runfettle replay TRACE.json` checks the recorded events offline.
 
-Use `runfettle import-objects FILE.json` as the operating-system owner. Each object has `key`, `type`, `title`, `body` and `facts`. Document input is extracted text. Set `facts` to null for documents and tickets. Investigation facts contain integer `book_units`, `counted_units` and `supplier_late_hours`. Updates increase the connector revision when data changes. Use `runfettle mcp-stdio` to connect a standard local MCP client to the read tools.
+For version comparison, permissions and import examples see the
+[developer guide](development.md).
 
-The worker reclaims interrupted stages after their lease expires. A transient error consumes an attempt and schedules a retry. When a dispatched write reaches an uncertain terminal state, inspect the connector receipt with `runfettle effect-status RUN_ID` and reconcile with the connector owner before requesting another operation. CLI receipt lookup leaves the recorded workflow state intact.
+## Upgrade and recovery
 
-Use **Replay** to reconstruct a recorded execution. An off-host reviewer can use `runfettle replay TRACE.json` on an exported JSON trace. It reconstructs recorded activity and never sends tool calls. Each approval request must match the predicted label and the exact record key and revision cited by that prediction. A matching digest alone cannot establish that the recorded events agree or authenticate their source.
+Before upgrading from 0.1.0, drain the queue and reconcile dispatched
+writes under the old runtime. Stop all services and MCP clients, then
+back up both stores and model.json together. Use separate environments
+for the old and new wheels. With the new wheel run `runfettle init` on the
+existing state. It upgrades control schema 1 to 2, preserving connector
+schema 1 and prior evidence. Do not add sample data to operational state.
+The policy fingerprint and regression set changed. Re-evaluate and approve
+versions before new runs. Never point the old binary at the migrated database.
 
-To contain a damaged release, approve rollback to a previously deployed and currently passing version. This changes new runs only. Previously proposed and applied effects remain auditable. For a rollback of an operational change, use a separately approved compensating action through the service's governing system.
+For a quiesced backup, use a new, access-restricted destination. From the
+directory containing the default workspace run the following with Python 3.12.
 
-For backup, stop the web and worker processes, then use the SQLite backup API to back up both databases to protected storage along with `model.json`. Verify the connector journal, archive digests, current version and trace replay in an isolated restore. Restart the worker with the configured runtime. Sessions and operational evidence are sensitive. Bind services to loopback and use a managed TLS proxy with secure cookies and the exact permitted host if the organization authorizes a private deployment.
+```python
+import shutil
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+source = Path("runfettle-state")
+target = Path("runfettle-backup")
+target.mkdir(mode=0o700)
+for name in ("control.sqlite", "connector.sqlite"):
+    out = target / name
+    out.touch(mode=0o600)
+    with closing(sqlite3.connect((source / name).resolve().as_uri() + "?mode=ro", uri=True)) as src:
+        with closing(sqlite3.connect(out)) as dst:
+            src.backup(dst)
+            assert dst.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            assert not dst.execute("PRAGMA foreign_key_check").fetchall()
+shutil.copy2(source / "model.json", target / "model.json")
+```
+
+Restore by copying the full backup to a new protected directory. Keep
+dispatch stopped until the receipt journal, revisions, approved version
+and representative replay match the expected point in time. Check for
+post-backup writes before putting restored state in service. A stale backup
+cannot establish that intervening effects never happened. Protect sessions
+and passwords in backups. To reverse an upgrade, use the original wheel
+with a copy of the original snapshot after reconciling later changes.
+
+| Symptom | Action |
+| --- | --- |
+| Model unavailable | Verify numeric loopback, port, alias, weights and build. Restart the services after changing model configuration. |
+| Worker unavailable | Check that both processes use the same workspace and fingerprint. Start the missing service and retry doctor. |
+| Deployment unavailable | Check the latest evaluation, dataset, independent reviewer and configured model. Re-evaluation suspends new starts until approved. |
+| Revision changed | Re-read the object through a new run. The old approval cannot transfer. |
+| Uncertain effect | Stop changes to the record. Run `runfettle effect-status RUN_ID`, compare the receipt, payload and connector revision, and reconcile with the owner. A missing receipt alone does not authorize a new write. |
+| Queue full | Inspect pending reviews, deadlines and worker health. At most 160 active runs are admitted. |
+| Review required | Inspect the original source. Resolve missing or contradictory data before a new run. No routing proposal is issued on abstention. |
+
+A deployment rollback selects an eligible prior version for new work.
+It does not undo ticket mutations. A business correction requires a
+separate authorized action.

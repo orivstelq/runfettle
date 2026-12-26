@@ -1,0 +1,67 @@
+{
+  "platform": "macOS-27.3-arm64-arm-64bit",
+  "sqlite": "3.54.1",
+  "python": "3.12.16",
+  "runs": [
+    {
+      "workers": 1,
+      "history_db_bytes": 11616256,
+      "history_ms": 0.6172,
+      "trace_ms": 0.5479,
+      "direct_read_ms": 0.4393,
+      "mcp_read_ms": 33.3733,
+      "enqueue_per_s": 894.0,
+      "claims_per_s": 977.9
+    },
+    {
+      "workers": 4,
+      "history_db_bytes": 11677696,
+      "history_ms": 0.6467,
+      "trace_ms": 0.554,
+      "direct_read_ms": 0.4625,
+      "mcp_read_ms": 32.0064,
+      "enqueue_per_s": 921.6,
+      "claims_per_s": 1180.3
+    },
+    {
+      "workers": 1,
+      "history_db_bytes": 11661312,
+      "history_ms": 0.5997,
+      "trace_ms": 0.5401,
+      "direct_read_ms": 0.4439,
+      "mcp_read_ms": 33.0838,
+      "enqueue_per_s": 926.2,
+      "claims_per_s": 1009.3
+    },
+    {
+      "workers": 4,
+      "history_db_bytes": 11624448,
+      "history_ms": 0.6129,
+      "trace_ms": 0.5247,
+      "direct_read_ms": 0.4667,
+      "mcp_read_ms": 32.5113,
+      "enqueue_per_s": 909.0,
+      "claims_per_s": 1445.4
+    },
+    {
+      "workers": 1,
+      "history_db_bytes": 11657216,
+      "history_ms": 0.6042,
+      "trace_ms": 0.531,
+      "direct_read_ms": 0.4424,
+      "mcp_read_ms": 32.3059,
+      "enqueue_per_s": 895.6,
+      "claims_per_s": 983.5
+    },
+    {
+      "workers": 4,
+      "history_db_bytes": 11681792,
+      "history_ms": 0.6031,
+      "trace_ms": 0.5402,
+      "direct_read_ms": 0.4557,
+      "mcp_read_ms": 32.3843,
+      "enqueue_per_s": 902.4,
+      "claims_per_s": 1533.1
+    }
+  ]
+}

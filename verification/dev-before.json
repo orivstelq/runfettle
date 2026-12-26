@@ -1,0 +1,69 @@
+{
+  "fingerprint": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e:llama-b13171:workflow-classification-v2:cbe8bb4b68e649ab0cf35a7bc99363eb9038eaff390676b1a8a31c51173927d9",
+  "matches": 7,
+  "results": [
+    {
+      "title": "Garden center",
+      "raw": "supplier_delay",
+      "expected": "supplier_delay",
+      "tokens": 15,
+      "ms": 316.87
+    },
+    {
+      "title": "Machine shop",
+      "raw": "supplier_delay",
+      "expected": "supplier_delay",
+      "tokens": 15,
+      "ms": 320.36
+    },
+    {
+      "title": "Dock report",
+      "raw": "supplier_delay",
+      "expected": "supplier_delay",
+      "tokens": 15,
+      "ms": 298.57
+    },
+    {
+      "title": "Parts check",
+      "raw": "stock_variance",
+      "expected": "stock_variance",
+      "tokens": 15,
+      "ms": 302.83
+    },
+    {
+      "title": "Unit overage",
+      "raw": "stock_variance",
+      "expected": "stock_variance",
+      "tokens": 7,
+      "ms": 180.76
+    },
+    {
+      "title": "Cartons",
+      "raw": "stock_variance",
+      "expected": "stock_variance",
+      "tokens": 15,
+      "ms": 298.71
+    },
+    {
+      "title": "Balance",
+      "raw": "stock_variance",
+      "expected": "healthy",
+      "tokens": 15,
+      "ms": 300.65
+    },
+    {
+      "title": "Service check",
+      "raw": "stock_variance",
+      "expected": "healthy",
+      "tokens": 15,
+      "ms": 304.37
+    },
+    {
+      "title": "No exceptions",
+      "raw": "healthy",
+      "expected": "healthy",
+      "tokens": 14,
+      "ms": 284.53
+    }
+  ]
+}

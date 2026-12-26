@@ -1,0 +1,11 @@
+[
+ ["Garden center","Supplier missed its time slot by one hour.",45,45,1,"supplier_delay"],
+ ["Machine shop","The brake pad shipment is two weeks behind.",0,0,336,"supplier_delay"],
+ ["Dock report","Vendor is running two days late.",148,148,48,"supplier_delay"],
+ ["Parts check","Discrepancy in stock, count is seven less than booked.",49,42,0,"stock_variance"],
+ ["Unit overage","Found five unexpected bearings.",1,6,0,"stock_variance"],
+ ["Cartons","Expected some stock but the shelf is empty.",120,0,0,"stock_variance"],
+ ["Balance","All materials accounted for and delivered as planned.",53,53,0,"healthy"],
+ ["Service check","The partner arrived on time and our ledger is accurate.",1020,1020,0,"healthy"],
+ ["No exceptions","No delays and no stock issues.",0,0,0,"healthy"]
+]
