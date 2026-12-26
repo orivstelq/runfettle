@@ -25,7 +25,7 @@ ROUTES = {
 WRITE_TOOL = "ticket_route"
 IDENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,59}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
-PROMPT_REVISION = "workflow-classification-v2"
+PROMPT_REVISION = "workflow-classification-v3"
 
 
 class Invalid(ValueError):

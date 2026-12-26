@@ -124,7 +124,14 @@ class LocalModel:
             "request_note": text(note, 160, optional=True),
         }
         if spec.workflow == "investigation":
-            evidence["telemetry"] = text(dump(facts), 200)
+            prompt += (
+                " The numeric observations are authoritative. If late hours and unit difference"
+                " are both zero, select healthy. If late hours are positive, select supplier_delay."
+                " If unit difference is nonzero and late hours are zero, select stock_variance."
+            )
+            evidence["telemetry"] = dict(
+                facts, unit_difference=facts["counted_units"] - facts["book_units"]
+            )
         body = {
             "model": self.alias,
             "messages": [
