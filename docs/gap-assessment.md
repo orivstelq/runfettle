@@ -49,3 +49,14 @@ concern interaction design. They do not establish performance equivalence.
    recovery checks, accessible browser workflows, approved design and CI.
    The SQLite owner can alter both stores. No distributed durability or
    independent audit integrity follows from the trace digest.
+
+## Delivered comparison
+
+The release now keeps selected execution events beside filtered results,
+compares aligned cases across revisions, exposes approvals separately and
+provides an immediate recorded example. These address the interaction gaps
+observed in Temporal, LangSmith, Langfuse, Studio and Dify. The scope remains
+three fixed workflows. There is no general graph authoring, hosted tracing,
+fleet deployment or distributed persistence. Runfettle concentrates on
+reviewing a specific revision and recovering evidence from a connector it
+controls. The comparison is qualitative. No competitor benchmarks were run.
