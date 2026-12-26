@@ -14,6 +14,6 @@ Page {{ page }}
 {% endmacro %}
 {% macro timeline(record) %}
 <div class="timeline">{% for item in record.events %}
-<details id="event-{{ item.seq }}"><summary><time>{{ item.at|time_display }}</time>{{ item.kind|replace('_',' ')|capitalize }}{% if item.data.phase %} · {{ item.data.phase }}{% endif %}{% if item.data.number %} #{{ item.data.number }}{% endif %}{% if item.data.reclaimed %} · lease recovered{% endif %}{% if item.data.elapsed_ms is defined %} · {{ item.data.elapsed_ms }} ms{% endif %}</summary><pre>{{ item.data|tojson(indent=2) }}</pre></details>
+<details name="stage" id="event-{{ item.seq }}"><summary><time>{{ item.at|time_display }}</time>{{ item.kind|replace('_',' ')|capitalize }}{% if item.data.phase %} · {{ item.data.phase }}{% endif %}{% if item.data.number %} #{{ item.data.number }}{% endif %}{% if item.data.reclaimed %} · lease recovered{% endif %}{% if item.data.elapsed_ms is defined %} · {{ item.data.elapsed_ms }} ms{% endif %}</summary><pre>{{ item.data|tojson(indent=2) }}</pre></details>
 {% endfor %}</div>
 {% endmacro %}

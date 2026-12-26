@@ -92,7 +92,7 @@ details[open]>:not(summary){animation:show .15s ease-out}
 .comparison strong{display:block;font-size:1rem}
 .flow{display:grid;gap:8px}
 .back{display:inline-block}
-@media(min-width:1280px){.detail .back{display:none}}
+@media(min-width:960px){.detail .back{display:none}}
 @media(max-width:1279px){
  .shell{display:block}.rail{position:static;height:auto;flex-direction:row;padding:6px 16px;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--line)}
  nav{display:flex;flex-wrap:wrap}nav a{padding:8px;gap:4px}.brand{padding:0}.session{display:flex;align-items:center;border:0;margin:0 0 0 auto;padding:0;gap:8px}
@@ -118,3 +118,16 @@ details[open]>:not(summary){animation:show .15s ease-out}
 }
 @media(pointer:coarse),(max-width:959px){button,.button,input,select,summary,nav a{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.object{font-family:ui-monospace,monospace;font-size:1.125rem}
+#inspection{container-type:inline-size}
+#freshness:empty{display:none}
+#inspection>.stack{gap:8px}
+#inspection .rule{padding-top:12px}
+@container (min-width:680px){
+ .timeline{position:relative;min-height:440px;padding-right:calc(100% - 208px)}
+ .timeline time{display:block;float:none}
+ .timeline details[open] summary{background:var(--selected);padding-left:8px}
+ .timeline pre{position:absolute;left:220px;top:8px;right:0;max-height:425px}
+}
+button:disabled{color:var(--secondary);background:var(--quiet);cursor:default}
+@media(min-width:600px){tbody th{min-width:132px;overflow-wrap:break-word}}

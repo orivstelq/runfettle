@@ -7,12 +7,12 @@
 <a class="back" href="{{ '/approvals' if queue else '/runs' }}?{{ request.args|urlencode }}">Back to results</a>
 <div role="status" id="freshness"></div>
 {% set valid=current and action and current.revision==action.revision %}
-<article id="inspection" class="pane stack" data-seq="{{ record.events[-1].seq }}" data-review="{{ 1 if valid and can_review else 0 }}" {% if run.status in ('queued','running','waiting') and run.deadline>g.now %}data-watch{% endif %}>
-<div class="head"><h2 class="mono">{{ run.object_key }}</h2><strong class="{{ run.status }}">{{ run.status|capitalize }}</strong></div>
+<article id="inspection" class="pane stack" data-state="{{ run.status }}" data-seq="{{ record.events[-1].seq }}" data-review="{{ current.revision if valid and can_review else 0 }}" {% if run.status in ('queued','running','waiting') and run.deadline>g.now %}data-watch{% endif %}>
+<div class="head"><h2 class="object">{{ run.object_key }}</h2><strong class="{{ run.status }}">{{ run.status|capitalize }}</strong></div>
 <p><a href="/agents/{{ ver.id }}">{{ ver.agent }} · v{{ ver.revision }}</a> · {{ config.workflow }} · Requested by {{ run.requester }}</p>
 <code>{{ run.id }}</code>
 <dl><dt>Started</dt><dd><time>{{ run.created|time_display }}</time></dd><dt>Deadline</dt><dd><time>{{ run.deadline|time_display }}</time></dd>
-<dt>Elapsed</dt><dd>{{ [0,(g.now if run.status in ('running','waiting','queued') else run.updated)-run.created]|max }} s · {{ run.phase }} · {{ run.attempts }} attempts</dd>
+<dt>Elapsed</dt><dd>{{ [0,(g.now if run.status in ('running','waiting','queued') else run.updated)-run.created]|max }} s · {{ run.phase }} · {{ run.attempts }} attempt{{ "s" if run.attempts!=1 }}</dd>
 <dt>Tool calls</dt><dd>{{ run.tool_calls }} / {{ config.tool_budget }}</dd>
 <dt>Output tokens</dt><dd>{{ result.tokens if result else 'Unknown' }} reported · {{ run.token_reserve }} / {{ config.token_budget }} reserved</dd></dl>
 {% if run.summary %}<p class="notice">{{ run.summary }}</p>{% endif %}
@@ -26,9 +26,9 @@
 {% if result.fields %}<pre>{{ result.fields|tojson(indent=2) }}</pre>{% endif %}
 {% if result.request %}{{ raw('Model request',result.request) }}{% else %}<small>Model request unavailable for this run.</small>{% endif %}</section>{% endif %}
 {% if action %}<section class="rule stack">
-<div class="head"><h2>Ticket routing</h2><small>Expires {{ run.deadline|time_display }}</small></div>
+<div class="head"><h2>Ticket routing</h2><small>{{ "Review deadline" if review else "Expires" }} {{ run.deadline|time_display }}</small></div>
 <div class="comparison"><div>Current route<strong>{{ (current.route or 'Unassigned') if current else 'Unavailable' }}</strong><small>{{ 'Revision ' ~ current.revision if current else 'Check connector' }}</small></div>
-<div>Proposed route<strong>{{ action.label }}</strong><small>Requires revision {{ action.revision }}</small></div></div>
+<div>Proposed route<strong>{{ action.label }}</strong><small>Recorded route · {{ evidence.route or "Unassigned" }} at revision {{ action.revision }}</small></div></div>
 <small>Effect ID</small><code>{{ run.effect_id }}</code>
 {% if review %}<p>{{ 'Approved' if review.decision=='allow' else 'Rejected' }} by {{ review.actor }} · {{ review.at|time_display }}</p><p>{{ review.note }}</p>
 {% elif run.status=='waiting' %}

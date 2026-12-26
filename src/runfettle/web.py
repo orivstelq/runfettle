@@ -219,15 +219,23 @@ def app_for(db, model, *, secure=False, hosts=("127.0.0.1",)):
             failed = conn.execute(
                 "SELECT * FROM runs WHERE status IN ('failed','expired','uncertain') ORDER BY updated DESC LIMIT 8"
             ).fetchall()
-            return render_template(
-                "overview.html",
-                title="Overview",
-                workers=heartbeat(conn, model),
-                states=states,
-                oldest=oldest,
-                failed=failed,
-                agents=deployments(conn),
-            )
+            agents = deployments(conn)
+            workers = heartbeat(conn, model)
+        try:
+            model.check()
+            ready = True
+        except ServiceUnavailable:
+            ready = False
+        return render_template(
+            "overview.html",
+            ready=ready,
+            title="Overview",
+            workers=workers,
+            states=states,
+            oldest=oldest,
+            failed=failed,
+            agents=agents,
+        )
 
     def history(conn, queue):
         if queue not in ("", "pending", "history", "uncertain"):

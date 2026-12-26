@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "shared.html" import worker %}
 {% block content %}
 <div class="head"><h1>Overview</h1><a class="button" href="/">Refresh</a></div>
-<div class="pane stack"><div class="bar">{{ worker(workers) }} <a href="/settings">Model diagnostics</a></div>
+<div class="pane stack"><div class="bar">{{ worker(workers) }} <a href="/settings">Model {{ "ready" if ready else "unavailable" }} · Diagnostics</a></div>
 <div class="row">{% for state in ('queued','running','waiting','failed','uncertain') %}<a class="button" href="/runs?status={{ state }}">{{ state|capitalize }} · {{ states.get(state,0) }}</a>{% endfor %}</div>
 {% if oldest %}<p><a href="/approvals">{{ g.pending }} pending approval{{ 's' if g.pending!=1 }}</a> · Oldest run started {{ oldest|time_display }}</p>{% endif %}</div>
 <div class="bar"><h2>Deployments</h2><a href="/agents">Manage versions</a></div>
