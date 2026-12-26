@@ -1,4 +1,5 @@
 import json
+import time
 import uuid
 from dataclasses import dataclass
 
@@ -17,13 +18,12 @@ from .contracts import (
     fields,
     identifier,
     integer,
-    investigation_label,
     spec_from,
     telemetry,
     text,
 )
-from .control import event, now_seconds, version
-from .extract import document_fields
+from .control import checked_action, event, now_seconds, version
+from .extract import checked_prediction
 from .mcp_client import invoke
 
 LEASE_SECONDS = 22
@@ -121,7 +121,13 @@ def _claim(db, model, at):
             conn,
             state["id"],
             "attempt",
-            {"phase": phase, "number": state["attempts"] + 1, "token_reserve": tokens},
+            {
+                "phase": phase,
+                "number": state["attempts"] + 1,
+                "token_reserve": tokens,
+                "reclaimed": state["status"] == "running",
+                "lease_until": at + LEASE_SECONDS,
+            },
             at=at,
         )
         return Claim(dict(state), spec, lease, tokens)
@@ -161,20 +167,14 @@ def _run_stage(claim, connector, model, budget, hook):
             or not 1 <= prediction.tokens <= claim.tokens
         ):
             raise Invalid("prediction violated the configured schema or output budget")
-        result = {
-            "label": prediction.label,
+        return checked_prediction(spec.workflow, prediction.label, evidence) | {
+            "request": prediction.request,
+            "prompt_tokens": prediction.prompt_tokens,
             "tokens": prediction.tokens,
             "evidence": {"key": evidence["key"], "revision": evidence["revision"]},
         }
-        if spec.workflow == "document":
-            result["fields"] = document_fields(prediction.label, evidence["body"])
-        elif spec.workflow == "investigation":
-            result["model_label"] = prediction.label
-            result["label"] = investigation_label(prediction.label, evidence["facts"])
-            result["fields"] = telemetry(evidence["facts"])
-        return result
     authorize_tool(spec, WRITE_TOOL, approved=True)
-    action = json.loads(state["action"])
+    action = checked_action(state)
     saved = state["effect_id"]
     if digest([state["id"], action]) != saved:
         raise Forbidden("action no longer matches the approved value")
@@ -192,7 +192,7 @@ def _run_stage(claim, connector, model, budget, hook):
         "changed": changed,
         "effect_id": saved,
     }
-    if receipt != expected:
+    if dump(receipt) != dump(expected):
         raise ServiceUnavailable("connector returned an inconsistent effect receipt")
     if hook:
         hook()
@@ -217,7 +217,7 @@ def _finish(conn, claim, state, value, at):
         return
     if phase == "infer":
         event(conn, run_id, "prediction", value, at=at)
-        if WRITE_TOOL in claim.spec.tools:
+        if WRITE_TOOL in claim.spec.tools and not value["abstained"]:
             evidence = json.loads(state["evidence"])
             effect = {
                 "key": evidence["key"],
@@ -234,7 +234,15 @@ def _finish(conn, claim, state, value, at):
             event(conn, run_id, "approval_requested", effect | {"effect_id": effect_id}, at=at)
         else:
             conn.execute("UPDATE runs SET result=? WHERE id=?", (dump(value), run_id))
-            _end(conn, state, "succeeded", "Evidence and classification recorded.", at)
+            _end(
+                conn,
+                state,
+                "succeeded",
+                "Review required. No action proposed."
+                if value["abstained"]
+                else "Evidence and classification recorded.",
+                at,
+            )
         return
     event(conn, run_id, "effect_receipt", value, at=at)
     _end(conn, state, "succeeded", "The approved routing update was recorded.", at)
@@ -244,6 +252,7 @@ def step(db, connector, model, *, clock=now_seconds, after_effect=None):
     claim = _claim(db, model, clock())
     if claim is None:
         return False
+    started = time.monotonic()
     failure = None
     value = None
     try:
@@ -261,7 +270,22 @@ def step(db, connector, model, *, clock=now_seconds, after_effect=None):
         ).fetchone()
         if state is None:
             return True
-        if failure is None:
+        elapsed = round((time.monotonic() - started) * 1000, 3)
+        event(
+            conn,
+            state["id"],
+            "stage_finished",
+            {
+                "phase": state["phase"],
+                "attempt": state["attempts"],
+                "elapsed_ms": elapsed,
+                "error": str(failure) if failure else None,
+            },
+            at=at,
+        )
+        if at >= state["deadline"] and state["phase"] != "write":
+            _end(conn, state, "expired", "Deadline elapsed during stage.", at)
+        elif failure is None:
             _finish(conn, claim, state, value, at)
         elif isinstance(failure, ServiceUnavailable):
             limit = state["attempts"] >= claim.spec.attempts or at >= state["deadline"]
@@ -277,9 +301,15 @@ def step(db, connector, model, *, clock=now_seconds, after_effect=None):
                 conn.execute(
                     """UPDATE runs SET status='queued',lease=NULL,lease_until=NULL,
                                 next_at=?,updated=?,summary=? WHERE id=?""",
-                    (at + state["attempts"], at, str(failure), state["id"]),
+                    (at + 2 ** (state["attempts"] - 1), at, str(failure), state["id"]),
                 )
-                event(conn, state["id"], "retry_scheduled", {"reason": str(failure)}, at=at)
+                event(
+                    conn,
+                    state["id"],
+                    "retry_scheduled",
+                    {"reason": str(failure), "next_at": at + 2 ** (state["attempts"] - 1)},
+                    at=at,
+                )
         else:
             _end(conn, state, "failed", str(failure), at)
     return True

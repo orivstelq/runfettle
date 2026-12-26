@@ -164,7 +164,7 @@ def serve(db, *, allow_write=False):
                 result = {
                     "protocolVersion": PROTOCOL,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "runfettle-connector", "version": "0.1.0"},
+                    "serverInfo": {"name": "runfettle-connector", "version": "1.0.0"},
                 }
             elif method == "ping":
                 result = {}

@@ -1,6 +1,6 @@
 # Runfettle interface proposal
 
-**Revision 1 · Pending approval**
+**Revision 1 · Approved**
 Applies to the authenticated local console, public documentation and recorded demo.
 [Baseline observations and primary sources](docs/gap-assessment.md) explain the choices.
 

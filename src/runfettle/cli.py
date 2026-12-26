@@ -1,13 +1,12 @@
 import argparse
 import getpass
 import json
+import signal
 import sqlite3
 import sys
-import time
+import threading
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-
-from waitress import serve
 
 from .accounts import add_user, disable_user
 from .connector import serve as serve_connector
@@ -16,12 +15,12 @@ from .control import get_run
 from .demo import seed
 from .inference import LocalModel
 from .replay import replay
+from .services import doctor, launch, recording, work
 from .settings import Settings
 from .web import app_for
-from .worker import step
 
 
-def import_objects(db, file_path):
+def import_objects(db, file_path, *, dry_run=False):
     with file_path.open("rb") as stream:
         raw = stream.read(1_000_001)
     if len(raw) > 1_000_000:
@@ -30,26 +29,31 @@ def import_objects(db, file_path):
     if not isinstance(data, list) or not 1 <= len(data) <= 300:
         raise Invalid("import must have 1 to 300 records")
     assembled = {}
-    for obj in data:
-        fields(obj, "key", "type", "title", "body", "facts")
-        key, kind = identifier(obj["key"]), identifier(obj["type"])
-        if key in assembled or kind not in ROUTES:
-            raise Invalid("invalid type or duplicate identity in import batch")
-        facts = obj["facts"]
-        if kind == "investigation":
-            facts = dump(telemetry(facts))
-        elif facts is not None:
-            raise Invalid("only investigation records accept telemetry")
-        assembled[key] = (kind, text(obj["title"], 160), text(obj["body"], 1200), facts)
+    for number, obj in enumerate(data, 1):
+        try:
+            fields(obj, "key", "type", "title", "body", "facts")
+            key, kind = identifier(obj["key"]), identifier(obj["type"])
+            if key in assembled or kind not in ROUTES:
+                raise Invalid("invalid type or duplicate identity in import batch")
+            facts = obj["facts"]
+            if kind == "investigation":
+                facts = dump(telemetry(facts))
+            elif facts is not None:
+                raise Invalid("only investigation records accept telemetry")
+            assembled[key] = (kind, text(obj["title"], 160), text(obj["body"], 1200), facts)
+        except Invalid as exc:
+            raise Invalid(f"record {number}: {exc}") from exc
     with db.connect(write=True) as conn:
         for key, values in assembled.items():
             current = conn.execute(
                 "SELECT type,title,body,facts FROM objects WHERE key=?", (key,)
             ).fetchone()
+            if dry_run and (current is None or values[0] == current["type"]):
+                continue
             if current is None:
                 conn.execute("INSERT INTO objects VALUES (?,?,?,?,1,NULL,?)", (key, *values))
             elif values[0] != current["type"]:
-                raise Invalid("object type cannot change under the same key")
+                raise Invalid(f"record {key}: object type cannot change under the same key")
             elif tuple(current) != values:
                 conn.execute(
                     "UPDATE objects SET title=?,body=?,facts=?,revision=revision+1 WHERE key=?",
@@ -74,6 +78,11 @@ def main(argv=None):
     disable.add_argument("name")
     load = sub.add_parser("import-objects")
     load.add_argument("path", type=Path)
+    load.add_argument("--check", action="store_true")
+    sub.add_parser("doctor")
+    sub.add_parser("setup")
+    for command in ("up", "demo"):
+        sub.add_parser(command).add_argument("--port", type=int, default=8034)
     worker = sub.add_parser("worker")
     worker.add_argument("--once", action="store_true")
     web = sub.add_parser("serve")
@@ -88,12 +97,42 @@ def main(argv=None):
     args = parser.parse_args(argv)
     settings = Settings(args.state.resolve())
     try:
+        if args.command == "demo":
+            print("Recorded synthetic examples only. No workspace or live model.")
+            launch(recording(), args.port)
+            return 0
         if args.command == "replay":
             with args.path.open("rb") as stream:
                 data = stream.read(200_001)
             if len(data) > 200_000:
                 raise Invalid("replay file exceeds its byte limit")
             print(json.dumps(replay(read_json(data)), indent=2))
+            return 0
+        if args.command == "setup":
+            if not sys.stdin.isatty() or settings.root.exists():
+                raise Invalid("setup needs a terminal and a new --state directory")
+            print("New sample workspace. Create three separate local accounts.")
+            actors = []
+            for role in ("developer", "operator", "reviewer"):
+                name = identifier(input(f"{role} username: "))
+                password = getpass.getpass("New password (12 to 256 characters): ")
+                if (
+                    any(name == n or password == p for n, _, p in actors)
+                    or not 12 <= len(password) <= 256
+                    or password != getpass.getpass("Confirm password: ")
+                ):
+                    raise Invalid("use distinct names and passwords and confirm each password")
+                actors.append((name, role, password))
+            settings.root.mkdir(mode=0o700, parents=True)
+            settings.control.migrate()
+            settings.connector.migrate("connector.sql")
+            with settings.connector.connect(write=True) as conn:
+                seed(conn)
+            for actor in actors:
+                add_user(settings.control, *actor)
+            print(
+                "Sample ready. Configure llama.cpp with model-config, then run up with the same --state."
+            )
             return 0
         if args.command == "init":
             settings.root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -105,6 +144,8 @@ def main(argv=None):
             return 0
         if not settings.control.path.is_file() or not settings.connector.path.is_file():
             raise Invalid("initialize the state directory first")
+        if args.command == "doctor":
+            return doctor(settings)
         if args.command == "model-config":
             cfg = {key: getattr(args, key) for key in ("endpoint", "alias", "weights", "runtime")}
             LocalModel(**cfg).check()
@@ -129,7 +170,8 @@ def main(argv=None):
         elif args.command == "user-disable":
             disable_user(settings.control, args.name)
         elif args.command == "import-objects":
-            print(f"Imported {import_objects(settings.connector, args.path)} connector records.")
+            count = import_objects(settings.connector, args.path, dry_run=args.check)
+            print(("Validated" if args.check else "Imported") + f" {count} connector records.")
         elif args.command == "effect-status":
             with settings.control.connect() as conn:
                 record = get_run(conn, identifier(args.run_id))
@@ -153,27 +195,24 @@ def main(argv=None):
             serve_connector(settings.connector)
         elif args.command == "worker":
             model = settings.model()
-            while True:
-                executed = step(settings.control, settings.connector.path, model)
-                if args.once:
-                    break
-                if not executed:
-                    time.sleep(0.5)
-        elif args.command == "serve":
-            if not 1024 <= args.port <= 65535:
-                raise Invalid("port must be between 1024 and 65535")
-            hosts = tuple(args.host_header) or ("127.0.0.1",)
-            serve(
-                app_for(settings.control, settings.model(), secure=args.secure_cookie, hosts=hosts),
-                host="127.0.0.1",
-                port=args.port,
-                threads=5,
-                connection_limit=64,
-                channel_timeout=30,
-                clear_untrusted_proxy_headers=True,
-                max_request_body_size=8192,
-                max_request_header_size=16384,
-                expose_tracebacks=False,
+            stop = threading.Event()
+            signal.signal(signal.SIGTERM, lambda *_: stop.set())
+            work(settings, model, stop, args.once)
+        elif args.command in ("serve", "up"):
+            hosts = tuple(getattr(args, "host_header", [])) or ("127.0.0.1",)
+            model = settings.model()
+            if args.command == "up":
+                model.check()
+            launch(
+                app_for(
+                    settings.control,
+                    model,
+                    secure=getattr(args, "secure_cookie", False),
+                    hosts=hosts,
+                ),
+                args.port,
+                settings if args.command == "up" else None,
+                model,
             )
         return 0
     except KeyboardInterrupt:

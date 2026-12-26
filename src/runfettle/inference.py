@@ -9,6 +9,7 @@ from .contracts import (
     ROUTES,
     Invalid,
     ServiceUnavailable,
+    digest,
     dump,
     fields,
     identifier,
@@ -25,6 +26,8 @@ LIMIT = 65_536
 class Prediction:
     label: str
     tokens: int
+    request: dict | None = None
+    prompt_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -61,7 +64,15 @@ class LocalModel:
 
     @property
     def fingerprint(self):
-        return self.weights + ":" + self.runtime + ":" + PROMPT_REVISION
+        return (
+            self.weights
+            + ":"
+            + self.runtime
+            + ":"
+            + PROMPT_REVISION
+            + ":"
+            + digest([self.alias, self.endpoint.rstrip("/"), "policy-v1", 17, 0])
+        )
 
     def _request(self, path, timeout, body=None):
         parsed = urlsplit(self.endpoint)
@@ -140,4 +151,7 @@ class LocalModel:
             used = integer(result["usage"]["completion_tokens"], 1, maximum)
         except (IndexError, KeyError, TypeError) as exc:
             raise Invalid("model returned an incomplete result") from exc
-        return Prediction(label, used)
+        prompt_tokens = result["usage"].get("prompt_tokens")
+        if prompt_tokens is not None:
+            integer(prompt_tokens, 0, 1_000_000)
+        return Prediction(label, used, body, prompt_tokens)
