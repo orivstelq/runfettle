@@ -346,7 +346,7 @@ def app_for(db, model, *, secure=False, hosts=("127.0.0.1",)):
             and data["status"] == "waiting"
             and data["deadline"] > g.now
         )
-        owns = mine or g.user["role"] == "admin"
+        owns = (mine or g.user["role"] == "admin") and g.user["role"] in control.RUN_ROLES
         can_cancel = (
             owns
             and data["status"] in control.ACTIVE
@@ -412,7 +412,9 @@ def app_for(db, model, *, secure=False, hosts=("127.0.0.1",)):
     @app.get("/runs/<run_id>/trace.json")
     def trace(run_id):
         with db.connect() as conn:
-            return jsonify(export(conn, run_id))
+            response = jsonify(export(conn, run_id))
+            response.headers["Content-Disposition"] = "attachment; filename=runfettle-trace.json"
+            return response
 
     @app.get("/runs/<run_id>/replay")
     def replay_view(run_id):
@@ -426,7 +428,14 @@ def app_for(db, model, *, secure=False, hosts=("127.0.0.1",)):
     @app.get("/agents")
     def agents():
         page = page_number()
+        draft = {}
         with db.connect() as conn:
+            if "copy" in request.args:
+                key = request.args.get("copy", type=int)
+                if not key or not 0 < key < 2**63:
+                    abort(404)
+                source = control.version(conn, key)
+                draft = json.loads(source["spec"]) | {"agent": source["agent"]}
             versions = conn.execute(
                 """SELECT v.*, d.version AS current,
                          (SELECT e.passed FROM evaluations e WHERE e.version=v.id ORDER BY e.id DESC LIMIT 1) AS passed
@@ -440,6 +449,7 @@ def app_for(db, model, *, secure=False, hosts=("127.0.0.1",)):
             versions=versions[:PAGE_SIZE],
             can_create=g.user["role"] in control.VERSION_ROLES,
             tools=READ_TOOLS,
+            draft=draft,
             page=page,
             more=len(versions) > PAGE_SIZE,
         )

@@ -26,3 +26,26 @@ jobs:
       - run: uv run --locked ruff format --check src tests scripts
       - run: uv run --locked pytest -q
       - run: uv build --no-sources
+      - name: Install the wheel outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv export --locked --no-dev --no-emit-project --no-header -o "$RUNNER_TEMP/runtime.txt"
+          cp dist/*.whl "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          uv venv --python 3.12 clean
+          uv pip sync --python clean/bin/python --require-hashes runtime.txt
+          uv pip install --python clean/bin/python --no-deps runfettle-*.whl
+          clean/bin/runfettle init --sample
+          clean/bin/runfettle init
+          clean/bin/python - <<'PY'
+          import json
+          from runfettle.replay import replay
+          from runfettle.services import recording
+          client = recording().test_client()
+          response = client.get("/records.json",base_url="http://127.0.0.1")
+          assert response.status_code == 200
+          traces = json.loads(response.data)["runs"]
+          assert len(traces) == 6
+          assert sum(bool(replay(r["trace"])["receipt"]) for r in traces) == 1
+          PY

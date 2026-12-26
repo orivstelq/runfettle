@@ -2,16 +2,16 @@
 {% block content %}
 <h1>Agents</h1>
 {% if can_create %}
-<details class="pane" {% if not versions or request.args.get('agent') %}open{% endif %}><summary>Register an agent version</summary>
+<details class="pane" {% if not versions or draft %}open{% endif %}><summary>Register an agent version</summary>
 <form class="stack" method="post" action="/agents">
 <input type="hidden" name="csrf" value="{{ g.user.csrf }}">
 <div class="grid">
-<label>Agent name<input name="agent" value="{{ request.args.get('agent','') }}" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}" maxlength="60" required></label>
-<label>Workflow<select name="workflow" id="workflow">{% for kind,reader in tools.items() %}<option value="{{ kind }}" data-reader="{{ reader }}">{{ kind|capitalize }}</option>{% endfor %}</select></label></div>
-<label>Instruction<textarea name="instruction" maxlength="550" required>Use the evidence to select its category.</textarea></label>
-<div class="row">Required reader <code id="reader">document_read</code><label class="row"><input type="checkbox" name="routing">Permit ticket routing after separate review</label></div>
+<label>Agent name<input name="agent" value="{{ draft.get('agent','') }}" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}" maxlength="60" required></label>
+<label>Workflow<select name="workflow" id="workflow">{% for kind,reader in tools.items() %}<option value="{{ kind }}" data-reader="{{ reader }}" {% if draft.workflow==kind %}selected{% endif %}>{{ kind|capitalize }}</option>{% endfor %}</select></label></div>
+<label>Instruction<textarea name="instruction" maxlength="550" required>{{ draft.get('instruction','Use the evidence to select its category.') }}</textarea></label>
+<div class="row">Required reader <code id="reader">document_read</code><label class="row"><input type="checkbox" name="routing" {% if "ticket_route" in draft.tools %}checked{% endif %}>Permit ticket routing after separate review</label></div>
 <div class="fields">{% for name,label,low,high,value in [('tool_budget','Tool calls',1,12,5),('token_budget','Output tokens',32,512,128),('attempts','Attempts per stage',1,4,2),('deadline_seconds','Deadline in seconds',20,3600,300)] %}
-<label>{{ label }}<input type="number" name="{{ name }}" min="{{ low }}" max="{{ high }}" value="{{ value }}" required></label>
+<label>{{ label }}<input type="number" name="{{ name }}" min="{{ low }}" max="{{ high }}" value="{{ draft.get(name,value) }}" required></label>
 {% endfor %}</div>
 <p>Local model · {{ g.model.alias }}</p><code>{{ g.model.fingerprint }}</code>
 <div class="actions"><button class="primary">Register version</button><small>Creates an immutable revision. Evaluation and deployment are separate.</small></div>

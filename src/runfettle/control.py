@@ -107,7 +107,7 @@ def deploy(conn, actor, version_id, *, dataset, model, decision, note, evaluatio
             "SELECT 1 FROM deployment_history WHERE agent=? AND version=? LIMIT 1",
             (candidate["agent"], version_id),
         ).fetchone()
-        if current is None or not former:
+        if current is None or previous == version_id or not former:
             raise Conflict("rollback requires a previously approved version of the same agent")
     elif decision != "deploy":
         raise Invalid("unknown deployment decision")
@@ -241,7 +241,18 @@ def approve(conn, actor, run_id, effect_id, decision, note, *, connector=None):
     if state["status"] != "waiting" or state["effect_id"] != effect_id or state["deadline"] <= at:
         raise Conflict("approval request changed, expired, or was already decided")
     action = checked_action(state)
-    if decision == "allow" and connector is not None:
+    if decision == "allow" and connector is None:
+        from pathlib import Path
+
+        from .db import Database
+
+        path = Path(conn.execute("PRAGMA database_list").fetchone()["file"]).with_name(
+            "connector.sqlite"
+        )
+        if not path.is_file():
+            raise Conflict("connector unavailable for approval")
+        connector = Database(path)
+    if decision == "allow":
         with connector.connect() as source:
             current = source.execute(
                 "SELECT revision FROM objects WHERE key=? AND type='ticket'", (action["key"],)

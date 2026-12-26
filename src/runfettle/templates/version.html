@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% from 'shared.html' import raw %}
 {% block content %}
-<div class="head"><a href="/agents">All versions</a>{% if may_eval %}<a class="button" href="{{ url_for('agents',agent=ver.agent) }}">New version</a>{% endif %}</div>
+<div class="head"><a href="/agents">All versions</a>{% if may_eval %}<a class="button" href="{{ url_for('agents',copy=ver.id) }}">New version</a>{% endif %}</div>
 {% set live=active and active.version==ver.id and latest and active.evaluation==latest.id and eligible %}
 <div class="head"><h1>{{ ver.agent }} · v{{ ver.revision }}</h1><strong>{{ 'Active' if live else 'Inactive' }}</strong></div>
 <div class="row">{{ config.workflow|capitalize }} · {{ ver.actor }} · <time>{{ ver.created|time_display }}</time></div>
@@ -34,7 +34,7 @@
 {% elif may_deploy and latest.actor!=g.user.name %}
 <form method="post" class="stack" action="/agents/{{ ver.id }}/deploy">
 <input type="hidden" name="csrf" value="{{ g.user.csrf }}"><input type="hidden" name="evaluation" value="{{ latest.id }}">
-<label>Action<select name="action"><option value="deploy">Deploy version</option>{% if previously_active and active %}<option value="rollback">Roll back to this version</option>{% endif %}<option value="reject">Reject evaluation</option></select></label>
+<label>Action<select name="action"><option value="deploy">Deploy version</option>{% if previously_active and active and active.version!=ver.id %}<option value="rollback">Roll back to this version</option>{% endif %}<option value="reject">Reject evaluation</option></select></label>
 <label>Decision note<textarea name="note" required maxlength="500"></textarea></label>
 <div><button class="primary">Record decision</button></div></form>
 {% else %}<p>Eligible for independent review.</p>{% endif %}

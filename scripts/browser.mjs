@@ -134,6 +134,44 @@ try {
   await audit.getByRole("link",{name:"TCK-304"}).focus()
   await audit.keyboard.press("Enter")
   await audit.getByText("Connector receipt",{exact:false}).first().waitFor()
+  await developer.goto(version);
+  await developer.getByRole("link",{name:"New version"}).click();
+  assert.equal(await developer.locator("#workflow").inputValue(),"ticket");
+  await developer.getByLabel("Output tokens").fill("144");
+  await developer.getByRole("button",{name:"Register version"}).click();
+  const v2=developer.url();
+  await developer.getByRole("button",{name:"Run evaluation"}).click();
+  await developer.locator("section").getByText("Passed",{exact:true}).waitFor();
+  await reviewer.goto(v2);
+  await reviewer.locator("select[name=action]").selectOption("reject");
+  await reviewer.getByLabel("Decision note").fill("Repeat the evaluation for independent confirmation.");
+  await reviewer.getByRole("button",{name:"Record decision"}).click();
+  await reviewer.getByText(/Rejected #/).waitFor();
+  await developer.reload();
+  await developer.getByRole("button",{name:"Run evaluation"}).click();
+  await developer.locator("section").getByText("Passed",{exact:true}).waitFor();
+  await reviewer.goto(v2);
+  await reviewer.getByLabel("Decision note").fill("Rechecked the token budget and case outcomes.");
+  await reviewer.getByRole("button",{name:"Record decision"}).click();
+  await reviewer.getByText("Active",{exact:true}).waitFor();
+  await reviewer.goto(version);
+  await reviewer.locator("select[name=action]").selectOption("rollback");
+  await reviewer.getByLabel("Decision note").fill("Return to the original output budget.");
+  await reviewer.getByRole("button",{name:"Record decision"}).click();
+  await reviewer.getByText("Active",{exact:true}).waitFor();
+  await operator.goto("/runs");
+  await operator.getByLabel("Connector object key").fill("TCK-304");
+  await operator.getByRole("button",{name:"Queue run"}).click();
+  await waitForState(operator,"waiting");
+  await reviewer.goto(operator.url());
+  await reviewer.getByLabel("Review note").fill("Already routed. No further action needed.");
+  await reviewer.getByRole("button",{name:"Reject routing"}).click();
+  await waitForState(reviewer,"denied");
+  await audit.setViewportSize({width:375,height:844});
+  await audit.goto("/runs");
+  await audit.getByRole("button",{name:"Menu"}).click();
+  await audit.keyboard.press("Escape");
+  assert.equal(await audit.locator(".menu").getAttribute("aria-expanded"),"false");
   assert.deepEqual(issues, []);
   console.log("Real-model browser workflow passed. Ten axe checks and five viewport checks passed.");
 } finally {
