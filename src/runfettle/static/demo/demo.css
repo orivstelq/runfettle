@@ -1,0 +1,20 @@
+header.bar{background:var(--quiet)}
+.filters{gap:12px}
+.filters label{width:min(188px,100%)}
+.examples h2{padding:12px 0}
+.examples button{border:1px solid var(--line);border-radius:0;width:100%;text-align:left;margin-bottom:-1px;justify-content:stretch;min-height:60px}
+.examples button small{font-weight:400}
+.examples button span:first-child{font-size:.875rem}
+.examples button span:nth-child(2){text-align:right}
+#loading:empty{display:none}
+#comparison .tablewrap{margin-top:16px}
+.stage{display:grid;grid-template-columns:208px minmax(0,1fr);gap:12px}
+.stage button{justify-content:flex-start;text-align:left;font-weight:400;font-size:.75rem;padding:8px;border:0;border-radius:0;min-height:36px}
+.stage pre{max-height:470px;overflow:auto}
+#events{display:grid;align-content:start}
+#events button[aria-pressed=true]{background:var(--selected);color:var(--accent);font-weight:600;box-shadow:inset 3px 0 var(--accent)}
+#outcome:empty{display:none}
+#detail h2{font-size:1.125rem}
+@media(max-width:1199px){.stage{grid-template-columns:1fr}#events{display:flex;overflow:auto;padding:4px}#events button{min-width:max-content}}
+@media(max-width:959px){.examples{margin-bottom:16px}.filters label{flex:1 1 98px}.stage button{min-height:44px}}
+@media(max-width:599px){.bar span{order:3;width:100%}.examples button{min-height:48px}.stage pre{max-height:none}}
