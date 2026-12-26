@@ -51,7 +51,12 @@ def test_browser_authorization_and_registered_tools(scene):
     assert (
         reviewer.post(
             path + "/deploy",
-            data={"action": "deploy", "note": "Regression accepted", "csrf": token(reviewer)},
+            data={
+                "action": "deploy",
+                "evaluation": 1,
+                "note": "Regression accepted",
+                "csrf": token(reviewer),
+            },
         ).status_code
         == 303
     )

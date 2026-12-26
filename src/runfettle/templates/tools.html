@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% block content %}
-<div class="head"><div><h1>Registered tools</h1><p>Agent versions grant access to named tools on the local MCP connector.</p></div></div>
-<div class="stack">
-{% for tool in tools %}<section class="panel inset">
-<div class="section-title"><h2>{{ tool.name }}</h2><span>{{ "Approval required" if tool.name=="ticket_route" else "Read only" }}</span></div>
-<p>{{ tool.description }}</p><details><summary>Input schema</summary><pre>{{ tool.inputSchema|tojson(indent=2) }}</pre></details>
-</section>{% endfor %}
-</div>
+{% extends 'base.html' %}{% from 'shared.html' import pager,raw %}{% block content %}
+<h1>Connectors</h1>
+<h2>Local records</h2>
+<div class="tablewrap responsive"><table><thead><tr><th>Object</th><th>Type</th><th>Revision</th><th>Route</th></tr></thead><tbody>
+{% for item in rows %}<tr><th><details><summary>{{ item.key }} · {{ item.title }}</summary><p>{{ item.body }}</p>{% if item.facts %}<code>{{ item.facts }}</code>{% endif %}</details></th><td>{{ item.type }}</td><td>{{ item.revision }}</td><td>{{ item.route or '—' }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page,more) }}
+<div class="stack pane"><h2>Import and discovery</h2><p>Validate a batch before importing it with <code>runfettle import-objects FILE.json --check</code>. Remove <code>--check</code> to apply.</p><p>Connect your MCP client over stdio with <code>runfettle mcp-stdio</code>. Use the same workspace. Only readers appear in discovery.</p>
+{% for tool in tools %}{{ raw(tool.name ~ (' · Approval required · internal' if tool.name=='ticket_route' else ' · Read only'),tool.inputSchema) }}{% endfor %}</div>
 {% endblock %}

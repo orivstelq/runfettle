@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'shared.html' import pager,raw %}
+{% block content %}
+<h1>Evaluations</h1>
+{% for e in rows %}{% set cases=e.results|decode %}
+<section class="pane stack"><div class="head"><h2><a href="/agents/{{ e.version }}">{{ e.agent }} · v{{ e.revision }}</a> · #{{ e.id }}</h2><time>{{ e.at|time_display }}</time></div>
+<p>{{ cases|selectattr('pass')|list|length }} / {{ cases|length }} checked · {{ 'Passed' if e.passed else 'Failed' }}{% if e.rejected %} · Rejected · {{ e.rejected }}{% elif e.active==e.id %} · Deployment evidence{% endif %}</p>
+<code>{{ e.dataset }}<br>{{ e.model }}</code>
+{{ raw('Inspect evaluated cases',cases) }}</section>
+{% else %}<p class="empty">Run an evaluation from an <a href="/agents">agent version</a>.</p>{% endfor %}
+{{ pager(page,more) }}
+{% endblock %}

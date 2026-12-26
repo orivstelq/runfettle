@@ -1,0 +1,19 @@
+{% macro pager(page,more) %}
+{% if more or page>1 %}<div class="row">
+{% if page>1 %}<a href="?{{ dict(request.args,page=page-1)|urlencode }}">Previous</a>{% endif %}
+Page {{ page }}
+{% if more %}<a href="?{{ dict(request.args,page=page+1)|urlencode }}">Next</a>{% endif %}
+</div>{% endif %}
+{% endmacro %}
+{% macro worker(workers) %}
+<strong class="{{ '' if workers.online else 'warn' }}">Worker {{ 'online' if workers.online else 'unavailable' }}</strong>
+<small>{{ 'Last heartbeat ' ~ (workers.last|time_display) if workers.last else 'No matching heartbeat recorded' }}</small>
+{% endmacro %}
+{% macro raw(name,value) %}
+<details><summary>{{ name }}</summary><pre>{{ value|tojson(indent=2) }}</pre></details>
+{% endmacro %}
+{% macro timeline(record) %}
+<div class="timeline">{% for item in record.events %}
+<details id="event-{{ item.seq }}"><summary><time>{{ item.at|time_display }}</time>{{ item.kind|replace('_',' ')|capitalize }}{% if item.data.phase %} · {{ item.data.phase }}{% endif %}{% if item.data.number %} #{{ item.data.number }}{% endif %}{% if item.data.reclaimed %} · lease recovered{% endif %}{% if item.data.elapsed_ms is defined %} · {{ item.data.elapsed_ms }} ms{% endif %}</summary><pre>{{ item.data|tojson(indent=2) }}</pre></details>
+{% endfor %}</div>
+{% endmacro %}

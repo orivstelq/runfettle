@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from 'shared.html' import worker %}
+{% block content %}
+<h1>Settings</h1><div class="pane stack">
+<h2>Runtime</h2><div class="row">{{ worker(workers) }}</div>
+<dl><dt>Local model</dt><dd>{{ g.model.alias }} · {{ 'Ready' if ready else 'Unavailable' }}</dd>
+<dt>Fingerprint</dt><dd><code>{{ g.model.fingerprint }}</code></dd></dl>
+<p>Run <code>runfettle doctor</code> with the service workspace to check both databases, the model and worker.</p>
+<h2>Recovery</h2><p>Stop services. Back up both SQLite databases together using SQLite backup and retain model.json in protected storage. Restore into a separate directory, run <code>runfettle init</code> and verify receipts before starting workers.</p>
+{% if users %}<h2>Accounts</h2><p>The workspace owner can use <code>runfettle user-add</code> or <code>runfettle user-disable</code> in a terminal.</p>{% for u in users %}<div>{{ u.name }} · {{ u.role }} · {{ 'Enabled' if u.active else 'Disabled' }}</div>{% endfor %}{% endif %}</div>
+{% endblock %}

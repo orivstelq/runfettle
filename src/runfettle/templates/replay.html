@@ -1,7 +1,7 @@
-{% extends "base.html" %}
-{% from "icons.html" import icon %}
+{% extends 'base.html' %}{% from 'shared.html' import timeline,raw %}
 {% block content %}
-<a class="back ghost" href="{{ url_for('run_detail',run_id=receipt.run) }}">{{ icon('arrow-left') }} Execution</a>
-<div class="head"><div><h1>Execution replay</h1><p>Reconstructed from {{ receipt.events }} recorded events.</p></div></div>
-<section class="panel inset"><h2>Recorded outcome</h2><pre>{{ receipt|tojson(indent=2) }}</pre></section>
+<a href="/runs/{{ receipt.run }}">Return to execution</a>
+<h1>Execution replay</h1>
+<p>Reconstructed from {{ receipt.events }} recorded events. No model or connector calls.</p>
+<div class="pane stack">{{ raw('Recorded outcome',receipt) }}{{ timeline(record) }}</div>
 {% endblock %}

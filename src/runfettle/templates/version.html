@@ -1,40 +1,45 @@
-{% extends "base.html" %}
-{% from "icons.html" import icon %}
+{% extends 'base.html' %}{% from 'shared.html' import raw %}
 {% block content %}
-<a class="back ghost" href="{{ url_for('agents') }}">{{ icon('arrow-left') }} Agent versions</a>
-<div class="head"><div><h1>{{ ver.agent }} · <span class="mono">v{{ ver.revision }}</span></h1><p>{{ config.workflow|capitalize }} · authored by {{ ver.actor }}</p></div>
-<div class="meta"><span>Deployment</span><strong>{{ "Active" if active and active.version==ver.id else "Inactive" }}</strong></div></div>
-<div class="work">
-<div class="stack">
-<section class="panel"><div class="bar"><div><h2>Regression evaluation</h2><small>{{ dataset }}</small></div>
-{% if may_eval %}<form method="post" action="{{ url_for('test_version',version_id=ver.id) }}">
-<input type="hidden" name="csrf" value="{{ g.user.csrf }}"><button class="secondary">Run evaluation</button></form>{% endif %}</div>
-{% if latest %}<div class="evaluation"><strong>{{ "Passed" if latest.passed else "Failed" }}</strong><span><time class="mono" datetime="{{ latest.at|time_iso }}">{{ latest.at|time_display }}</time> · {{ latest.actor }}</span></div>
-<div class="scroll" tabindex="0" role="region" aria-label="Evaluation result table"><table>
-<thead><tr><th scope="col">Fixture</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th><th scope="col">ms</th></tr></thead>
-<tbody>{% for item in cases %}<tr><th class="mono" scope="row">{{ item.object }}</th><td>{{ item.expected }}</td>
-<td>{{ item.actual or item.error }}{% if item.model_label and item.model_label != item.actual %}<small>Model label: {{ item.model_label }}</small>{% endif %}</td><td>{{ "Pass" if item.pass else "Fail" }}</td><td class="mono">{{ item.latency_ms }}</td></tr>{% endfor %}</tbody>
-</table></div>
-{% if assessments|length>1 %}<details class="inset"><summary>Earlier evaluations</summary><ul class="clean">
-{% for entry in assessments[1:] %}<li><time class="mono" datetime="{{ entry.at|time_iso }}">{{ entry.at|time_display }}</time> · {{ "Passed" if entry.passed else "Failed" }} · {{ entry.actor }}</li>{% endfor %}</ul></details>{% endif %}
-{% else %}<div class="empty">This version requires an evaluation before release.</div>{% endif %}</section>
-<section class="panel inset"><h2>Version configuration</h2><pre>{{ config.asdict()|tojson(indent=2) }}</pre></section>
-<section class="panel inset"><h2>Deployment history</h2>{% if history %}<ol class="clean timeline">
-{% for row in history %}<li><div><a href="{{ url_for('version_detail',version_id=row.version) }}">Version record <span class="mono">#{{ row.version }}</span></a>
-<strong>{{ row.decision|capitalize }}</strong><small><time class="mono" datetime="{{ row.at|time_iso }}">{{ row.at|time_display }}</time> · {{ row.actor }}</small></div><p>{{ row.note }}</p></li>{% endfor %}
-</ol>{% else %}<p>No deployment decisions yet.</p>{% endif %}</section>
-</div>
-<aside class="panel inset"><h2>Release decision</h2>
-{% if may_deploy and latest and latest.passed and (not active or active.version!=ver.id or active.evaluation!=latest.id) %}
-<form class="form" method="post" action="{{ url_for('deployment',version_id=ver.id) }}">
-<input type="hidden" name="csrf" value="{{ g.user.csrf }}">
-<label for="action">Action</label><select id="action" name="action"><option value="deploy">Deploy version</option>
-{% if previously_active and active %}<option value="rollback">Roll back to this version</option>{% endif %}</select>
-<label for="note">Decision note</label><textarea rows="3" id="note" name="note" maxlength="500" required></textarea>
-<button>Record decision</button></form>
-{% elif active and active.version==ver.id %}<p>This version serves new runs while its approved evaluation remains current.</p>
-{% elif not latest or not latest.passed %}<p>A passing evaluation is required.</p>
-{% else %}<p>A reviewer other than the version author can release it.</p>{% endif %}
-</aside>
-</div>
+<div class="head"><a href="/agents">All versions</a>{% if may_eval %}<a class="button" href="{{ url_for('agents',agent=ver.agent) }}">New version</a>{% endif %}</div>
+{% set live=active and active.version==ver.id and latest and active.evaluation==latest.id and eligible %}
+<div class="head"><h1>{{ ver.agent }} · v{{ ver.revision }}</h1><strong>{{ 'Active' if live else 'Inactive' }}</strong></div>
+<div class="row">{{ config.workflow|capitalize }} · {{ ver.actor }} · <time>{{ ver.created|time_display }}</time></div>
+<div class="pane stack">
+<div class="head"><h2>Configuration</h2>
+{% if versions|length>1 %}<form class="row"><label>Compare with<select name="compare">
+{% for v in versions if v.id!=ver.id %}<option value="{{ v.id }}" {{ 'selected' if other and other.id==v.id }}>v{{ v.revision }}{{ ' · active pointer' if active and v.id==active.version }}</option>{% endfor %}
+</select></label><button>Compare</button></form>{% endif %}</div>
+{% if other %}{% set prior=other.spec|decode %}{% endif %}
+<div class="tablewrap responsive"><table><thead><tr><th>Field</th>{% if other %}<th><a href="/agents/{{ other.id }}">v{{ other.revision }}</a></th>{% endif %}<th>v{{ ver.revision }}</th></tr></thead><tbody>
+{% for k,v in config.asdict().items() %}<tr {{ 'class=selected' if other and prior[k]!=v }}><th>{{ k|replace('_',' ')|capitalize }}</th>{% if other %}<td>{{ prior[k]|join(', ') if k=='tools' else prior[k] }}</td>{% endif %}<td>{{ v|join(', ') if k=='tools' else v }}</td></tr>{% endfor %}
+<tr><th>Evaluated model</th>{% if other %}<td><code>{{ baseline.model if baseline else 'Unavailable' }}</code></td>{% endif %}<td><code>{{ latest.model if latest else 'Unavailable' }}</code></td></tr>
+<tr><th>Evaluation</th>{% if other %}<td>{{ ('Passed' if baseline.passed else 'Failed') if baseline else 'Unavailable' }}</td>{% endif %}<td>{{ ('Passed' if latest.passed else 'Failed') if latest else 'Unavailable' }}</td></tr>
+</tbody></table></div></div>
+<section class="pane stack"><div class="head"><h2>Regression evaluation</h2>
+{% if may_eval %}<form method="post" class="row" action="/agents/{{ ver.id }}/evaluate" data-progress="Evaluating locally…"><input type="hidden" name="csrf" value="{{ g.user.csrf }}"><span role="status"></span><button>Run evaluation</button></form>{% endif %}</div>
+<code>{{ latest.dataset if latest else dataset }}</code>
+{% if latest %}
+<div class="row"><strong>{{ 'Passed' if latest.passed else 'Failed' }}</strong> #{{ latest.id }} · {{ latest.actor }} · <time>{{ latest.at|time_display }}</time></div>
+{% set aligned=baseline and baseline.dataset==latest.dataset %}
+{% if baseline and not aligned %}<p class="warn">Datasets differ. Case comparison unavailable.</p>{% endif %}
+<div class="tablewrap responsive"><table><thead><tr><th>Case</th><th>Expected</th>{% if aligned %}<th>v{{ other.revision }} checked</th>{% endif %}<th>Raw</th><th>Checked</th><th>Result</th><th>ms</th></tr></thead><tbody>
+{% for c in cases %}<tr><th>{{ c.object }}</th><td>{{ c.expected or 'Abstain' }}</td>{% if aligned %}<td>{% for prior in baseline.results|decode if prior.object==c.object %}{{ prior.error or prior.actual or 'Abstain' }}{% endfor %}</td>{% endif %}<td>{{ c.model_label or 'Unavailable' }}</td><td>{{ c.error or c.actual or 'Abstain' }}</td><td>{{ 'Pass' if c.pass else 'Fail' }}</td><td class="mono">{{ c.latency_ms }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% for c in cases %}{{ raw('Inspect ' ~ c.object,c) }}{% endfor %}
+{% else %}<p>Awaiting evaluation on {{ g.model.alias }}.</p>{% endif %}
+</section>
+<section class="pane stack"><h2>Deployment review</h2>
+{% if live %}<p>Serving new runs on evaluation #{{ latest.id }}.</p>
+{% elif not eligible %}<p class="warn">Requires a new passing evaluation on the current model and dataset.</p>
+{% elif may_deploy and latest.actor!=g.user.name %}
+<form method="post" class="stack" action="/agents/{{ ver.id }}/deploy">
+<input type="hidden" name="csrf" value="{{ g.user.csrf }}"><input type="hidden" name="evaluation" value="{{ latest.id }}">
+<label>Action<select name="action"><option value="deploy">Deploy version</option>{% if previously_active and active %}<option value="rollback">Roll back to this version</option>{% endif %}<option value="reject">Reject evaluation</option></select></label>
+<label>Decision note<textarea name="note" required maxlength="500"></textarea></label>
+<div><button class="primary">Record decision</button></div></form>
+{% else %}<p>Eligible for independent review.</p>{% endif %}
+<h3>Decision history</h3>
+{% for r in rejected %}<p>Rejected #{{ r.evaluation }} · {{ r.actor }} · {{ r.at|time_display }} · {{ r.note }}</p>{% endfor %}
+{% for h in history %}<p>{{ h.decision|capitalize }} · <a href="/agents/{{ h.version }}">Version record #{{ h.version }}</a> · evaluation #{{ h.evaluation }} · {{ h.actor }} · {{ h.at|time_display }} · {{ h.note }}</p>{% else %}<small>No deployments yet.</small>{% endfor %}
+</section>
 {% endblock %}
